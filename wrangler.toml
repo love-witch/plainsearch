@@ -1,0 +1,23 @@
+name = "plainsearch"
+main = "src/index.tsx"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# 새 Cloudflare 계정 ID를 넣으세요 (플레인홉 계정과 분리)
+# account_id = "NEW_ACCOUNT_ID"
+
+[vars]
+# "true"면 Brave를 부르지 않고 가짜 결과로 화면만 확인
+MOCK_SEARCH = "false"
+CACHE_TTL_SECONDS = "3600"
+
+# KV 캐시: npx wrangler kv namespace create plainsearch-cache 로 만든 뒤 주석을 풀고 id를 넣으세요.
+# 없어도 동작합니다(캐시만 꺼짐). Brave 키가 없으면 가짜 결과로 화면을 보여 줍니다.
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "REPLACE_WITH_KV_ID"
+
+# 비밀값은 파일에 쓰지 말고 아래 명령으로 등록:
+#   npx wrangler secret put BRAVE_API_KEY
+#   npx wrangler secret put SUPABASE_URL
+#   npx wrangler secret put SUPABASE_SERVICE_KEY

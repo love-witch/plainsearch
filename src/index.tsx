@@ -1,0 +1,49 @@
+import { Hono } from "hono";
+import { secureHeaders } from "hono/secure-headers";
+import { runSearch } from "./search";
+import { HomePage, ResultsPage } from "./ui/pages";
+import { SECTIONS, type Env, type Section } from "./types";
+
+const app = new Hono<{ Bindings: Env }>();
+
+app.use("*", secureHeaders({ referrerPolicy: "no-referrer" }));
+
+// Hono JSX는 doctype을 넣지 않으므로 직접 붙인다 (없으면 quirks 모드로 레이아웃이 깨짐)
+const page = (el: unknown) => "<!DOCTYPE html>" + String(el);
+
+app.get("/", (c) => c.html(page(<HomePage />)));
+
+app.get("/search", async (c) => {
+  const q = c.req.query("q")?.trim();
+  if (!q) return c.redirect("/");
+  const s = c.req.query("s") as Section | undefined;
+  const active = s && (SECTIONS as readonly string[]).includes(s) ? s : "all";
+  try {
+    const data = await runSearch(c.env, q);
+    c.header("Cache-Control", "private, max-age=60");
+    return c.html(page(<ResultsPage data={data} active={active} />));
+  } catch (e) {
+    console.error(e);
+    const empty = { query: q, sections: {}, hidden: 0, cached: false };
+    return c.html(
+      page(<ResultsPage data={empty} active={active} error="검색 서버에 잠시 문제가 있어요. 조금 뒤 다시 시도해 주세요." />),
+      502,
+    );
+  }
+});
+
+/** 앱·확장용 JSON API */
+app.get("/api/search", async (c) => {
+  const q = c.req.query("q")?.trim();
+  if (!q) return c.json({ error: "q is required" }, 400);
+  try {
+    return c.json(await runSearch(c.env, q));
+  } catch (e) {
+    console.error(e);
+    return c.json({ error: "upstream_error" }, 502);
+  }
+});
+
+app.get("/healthz", (c) => c.text("ok"));
+
+export default app;

@@ -1,0 +1,46 @@
+export interface Env {
+  CACHE: KVNamespace;
+  BRAVE_API_KEY?: string;
+  MOCK_SEARCH?: string;
+  CACHE_TTL_SECONDS?: string;
+  SUPABASE_URL?: string;
+  SUPABASE_SERVICE_KEY?: string;
+}
+
+/** 결과 섹션 (화면 순서대로) */
+export const SECTIONS = ["website", "experience", "news", "music", "content", "place"] as const;
+export type Section = (typeof SECTIONS)[number];
+
+export const SECTION_LABELS: Record<Section, string> = {
+  website: "웹사이트",
+  experience: "개인경험",
+  news: "뉴스",
+  music: "음악",
+  content: "콘텐츠",
+  place: "장소",
+};
+
+/** Brave 등 원본에서 받아 온 결과를 공통 형태로 바꾼 것 */
+export interface RawResult {
+  title: string;
+  url: string;
+  description: string;
+  extraSnippets?: string[];
+  siteName?: string;
+  age?: string;
+  source: "web" | "news";
+}
+
+export interface SearchResult extends RawResult {
+  hostname: string;
+  section: Section;
+  /** 0~1, 높을수록 광고·협찬·AI 자동생성 의심 */
+  adScore: number;
+}
+
+export interface SearchResponse {
+  query: string;
+  sections: Partial<Record<Section, SearchResult[]>>;
+  hidden: number;
+  cached: boolean;
+}
