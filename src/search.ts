@@ -7,7 +7,7 @@ export function normalizeQuery(q: string): string {
   return q.normalize("NFC").replace(/\s+/g, " ").trim().slice(0, 200);
 }
 
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2"; // v2: 썸네일 필드 추가
 
 /** 캐시 → (없으면) Brave → 필터 → 섹션별로 묶기 */
 export async function runSearch(env: Env, rawQuery: string): Promise<SearchResponse> {
@@ -30,11 +30,11 @@ export async function runSearch(env: Env, rawQuery: string): Promise<SearchRespo
     }
   }
 
-  const { kept, hidden } = filterResults(raw);
+  const { kept, hidden, hiddenItems } = filterResults(raw);
   const sections: Partial<Record<Section, SearchResult[]>> = {};
   for (const s of SECTIONS) {
     const list = kept.filter((r) => r.section === s);
     if (list.length) sections[s] = list;
   }
-  return { query, sections, hidden, cached };
+  return { query, sections, hidden, hiddenItems, rawCount: raw.length, cached };
 }

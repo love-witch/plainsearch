@@ -21,10 +21,10 @@ app.get("/search", async (c) => {
   try {
     const data = await runSearch(c.env, q);
     c.header("Cache-Control", "private, max-age=60");
-    return c.html(page(<ResultsPage data={data} active={active} />));
+    return c.html(page(<ResultsPage data={data} active={active} debug={c.req.query("debug") === "1"} />));
   } catch (e) {
     console.error(e);
-    const empty = { query: q, sections: {}, hidden: 0, cached: false };
+    const empty = { query: q, sections: {}, hidden: 0, hiddenItems: [], rawCount: 0, cached: false };
     return c.html(
       page(<ResultsPage data={empty} active={active} error="검색 서버에 잠시 문제가 있어요. 조금 뒤 다시 시도해 주세요." />),
       502,

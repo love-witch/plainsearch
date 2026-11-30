@@ -9,6 +9,7 @@ interface BraveWebItem {
   extra_snippets?: string[];
   age?: string;
   profile?: { name?: string };
+  thumbnail?: { src?: string };
 }
 
 interface BraveResponse {
@@ -38,6 +39,7 @@ function toRaw(items: BraveWebItem[] | undefined, source: RawResult["source"]): 
       extraSnippets: i.extra_snippets?.map((s) => stripTags(s)),
       siteName: i.profile?.name,
       age: i.age,
+      thumbnail: i.thumbnail?.src,
       source,
     }));
 }

@@ -112,11 +112,15 @@ function favicon(host: string) {
   return `https://icons.duckduckgo.com/ip3/${host}.ico`;
 }
 
-export function ResultsPage(props: { data: SearchResponse; active: Section | "all"; error?: string }) {
+export function ResultsPage(props: { data: SearchResponse; active: Section | "all"; error?: string; debug?: boolean }) {
   const { data, active } = props;
   const q = encodeURIComponent(data.query);
   const shown = SECTIONS.filter((s) => (active === "all" || active === s) && data.sections[s]?.length);
   const total = SECTIONS.reduce((n, s) => n + (data.sections[s]?.length ?? 0), 0);
+  // 썸네일이 있는 결과를 모아 맨 위 이미지 줄로 보여 준다 (전체 보기일 때만)
+  const strip = active === "all"
+    ? SECTIONS.flatMap((s) => data.sections[s] ?? []).filter((r) => r.thumbnail).slice(0, 10)
+    : [];
   return (
     <Layout title={`${data.query} - 플레인서치`} bodyClass="results-page">
       <Top />
@@ -135,6 +139,15 @@ export function ResultsPage(props: { data: SearchResponse; active: Section | "al
         <p class="meta">
           결과 {total}개 · 걸러 낸 결과 {data.hidden}개{data.cached ? " · 캐시" : ""}
         </p>
+        {strip.length >= 3 ? (
+          <div class="strip" aria-label="이미지">
+            {strip.map((r) => (
+              <a href={r.url} rel="noopener noreferrer" title={r.title}>
+                <img src={r.thumbnail} alt={r.title} loading="lazy" onerror="this.parentNode.remove()" />
+              </a>
+            ))}
+          </div>
+        ) : null}
         {props.error ? <p class="empty">{props.error}</p> : null}
         {!props.error && shown.length === 0 ? <p class="empty">보여 드릴 결과가 없어요.</p> : null}
         {shown.map((s) => (
@@ -142,19 +155,39 @@ export function ResultsPage(props: { data: SearchResponse; active: Section | "al
             <h2>{SECTION_LABELS[s]}</h2>
             {data.sections[s]!.map((r) => (
               <article class="item">
-                <a href={r.url} rel="noopener noreferrer">
-                  <div class="host">
-                    <img src={favicon(r.hostname)} alt="" loading="lazy" onerror="this.remove()" />
-                    <span>{r.siteName ?? r.hostname}</span>
-                    {r.age ? <span>· {r.age}</span> : null}
-                  </div>
-                  <h3>{r.title}</h3>
-                </a>
-                <p>{r.description}</p>
+                <div class="item-text">
+                  <a href={r.url} rel="noopener noreferrer">
+                    <div class="host">
+                      <img src={favicon(r.hostname)} alt="" loading="lazy" onerror="this.remove()" />
+                      <span>{r.siteName ?? r.hostname}</span>
+                      {r.age ? <span>· {r.age}</span> : null}
+                    </div>
+                    <h3>{r.title}</h3>
+                  </a>
+                  <p>{r.description}</p>
+                </div>
+                {r.thumbnail ? (
+                  <a class="thumb" href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
+                    <img src={r.thumbnail} alt="" loading="lazy" onerror="this.parentNode.remove()" />
+                  </a>
+                ) : null}
               </article>
             ))}
           </section>
         ))}
+        {props.debug ? (
+          <section class="sec debug">
+            <h2>걸러 낸 결과 ({data.hiddenItems.length}) · Brave 원본 {data.rawCount}개</h2>
+            {data.hiddenItems.map((h) => (
+              <article class="item">
+                <a href={h.url} rel="noopener noreferrer"><h3>{h.title}</h3></a>
+                <p>{h.reason} · {h.url}</p>
+              </article>
+            ))}
+          </section>
+        ) : (
+          <p class="meta"><a href={`/search?q=${q}&debug=1`}>걸러 낸 결과 보기</a></p>
+        )}
         <p class="foot">
           웹 검색 결과 제공: <a href="https://search.brave.com" rel="noopener">Brave Search</a>
         </p>

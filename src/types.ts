@@ -28,6 +28,7 @@ export interface RawResult {
   extraSnippets?: string[];
   siteName?: string;
   age?: string;
+  thumbnail?: string;
   source: "web" | "news";
 }
 
@@ -38,9 +39,17 @@ export interface SearchResult extends RawResult {
   adScore: number;
 }
 
+export interface HiddenItem {
+  title: string;
+  url: string;
+  reason: string;
+}
+
 export interface SearchResponse {
   query: string;
   sections: Partial<Record<Section, SearchResult[]>>;
   hidden: number;
+  hiddenItems: HiddenItem[];
+  rawCount: number;
   cached: boolean;
 }

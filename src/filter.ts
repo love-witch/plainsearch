@@ -1,4 +1,4 @@
-import type { RawResult, SearchResult, Section } from "./types";
+import type { HiddenItem, RawResult, SearchResult, Section } from "./types";
 
 /** 통째로 빼는 도메인: 쇼핑·마켓 상품 페이지, 영상 페이지 */
 const BLOCKED_HOSTS = [
@@ -112,12 +112,14 @@ export function classify(r: RawResult, host: string): Section {
 export interface FilterOutcome {
   kept: SearchResult[];
   hidden: number;
+  hiddenItems: HiddenItem[];
 }
 
 /** 차단 → 점수 → 분류 → 같은 URL 중복 제거 */
 export function filterResults(raw: RawResult[], extraBlocked: string[] = []): FilterOutcome {
   const seen = new Set<string>();
   const kept: SearchResult[] = [];
+  const hiddenItems: HiddenItem[] = [];
   let hidden = 0;
   for (const r of raw) {
     const key = r.url.replace(/[?#].*$/, "").replace(/\/$/, "");
@@ -125,6 +127,7 @@ export function filterResults(raw: RawResult[], extraBlocked: string[] = []): Fi
     seen.add(key);
     if (isBlocked(r.url, extraBlocked)) {
       hidden++;
+      hiddenItems.push({ title: r.title, url: r.url, reason: "쇼핑·영상 등 차단 목록" });
       continue;
     }
     const host = hostnameOf(r.url);
@@ -133,9 +136,10 @@ export function filterResults(raw: RawResult[], extraBlocked: string[] = []): Fi
     // 광고 점수는 개인경험(블로그·커뮤니티)과 웹사이트에 적용, 뉴스는 언론사 기준으로 별도 관리
     if (section !== "news" && score >= HIDE_THRESHOLD) {
       hidden++;
+      hiddenItems.push({ title: r.title, url: r.url, reason: `광고·협찬·AI 의심 점수 ${score}` });
       continue;
     }
     kept.push({ ...r, hostname: host, section, adScore: score });
   }
-  return { kept, hidden };
+  return { kept, hidden, hiddenItems };
 }
