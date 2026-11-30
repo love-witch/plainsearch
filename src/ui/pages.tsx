@@ -18,6 +18,23 @@ const VOICE_JS = `
   });
 })();`;
 
+/** 저장된 화면 모드(light/dark/system)를 첫 화면 그리기 전에 적용. 기본은 라이트 */
+const THEME_BOOT = `(function(){try{var t=localStorage.getItem('ps-theme')||'light';
+var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
+var h=document.documentElement;h.setAttribute('data-theme',d?'dark':'light');h.setAttribute('data-pref',t)}catch(e){}})();`;
+
+const THEME_JS = `(function(){
+  var labels={light:'라이트',dark:'다크',system:'자동'},order=['light','dark','system'];
+  var btn=document.getElementById('theme'); if(!btn) return;
+  function apply(t){var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
+    var h=document.documentElement;h.setAttribute('data-theme',d?'dark':'light');h.setAttribute('data-pref',t);
+    btn.textContent='화면: '+labels[t];}
+  var cur=document.documentElement.getAttribute('data-pref')||'light'; apply(cur);
+  btn.addEventListener('click',function(){cur=order[(order.indexOf(cur)+1)%order.length];
+    try{localStorage.setItem('ps-theme',cur)}catch(e){} apply(cur);});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(cur==='system')apply('system')});
+})();`;
+
 const IconSearch = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
     <circle cx="11" cy="11" r="7" />
@@ -38,7 +55,7 @@ function Layout(props: { title: string; bodyClass: string; children: Child }) {
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <title>{props.title}</title>
-        <meta name="color-scheme" content="light dark" />
+        <script>{raw(THEME_BOOT)}</script>
         <link rel="preconnect" href="https://cdn.jsdelivr.net" />
         <link
           rel="stylesheet"
@@ -49,6 +66,7 @@ function Layout(props: { title: string; bodyClass: string; children: Child }) {
       <body class={props.bodyClass}>
         {props.children}
         <script>{raw(VOICE_JS)}</script>
+        <script>{raw(THEME_JS)}</script>
       </body>
     </html>
   );
@@ -58,7 +76,10 @@ function Top() {
   return (
     <header class="top">
       <a href="/" class="logo">plainsearch</a>
-      <a href="/login" class="login">로그인</a>
+      <div class="top-right">
+        <button type="button" id="theme" class="theme-btn" aria-label="화면 모드 바꾸기">화면: 라이트</button>
+        <a href="/login" class="login">로그인</a>
+      </div>
     </header>
   );
 }

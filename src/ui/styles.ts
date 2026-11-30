@@ -11,9 +11,8 @@ export const CSS = `
   --g-bar:linear-gradient(180deg,var(--violet2),var(--green2) 45%,var(--yellow2));
   --fs:15px; --search-h:58px; --chip-h:34px;
 }
-@media (prefers-color-scheme:dark){
-  :root{--bg:#0d1230;--fg:#e8eaf6;--muted:#9aa0bd;--line:#252c52;--card:#121842;--link:#d4bcff}
-}
+html{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark;--bg:#0d1230;--fg:#e8eaf6;--muted:#9aa0bd;--line:#252c52;--card:#121842;--link:#d4bcff}
 @media (max-width:640px){ :root{--fs:14px;--search-h:50px;--chip-h:30px} }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg)}
@@ -24,6 +23,8 @@ button,input{font:inherit;color:inherit}
 /* 상단: 로고+로그인 한 줄 */
 .top{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 20px}
 .logo{font-weight:500;font-size:20px;letter-spacing:-.02em;background:var(--g-logo);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top-right{display:flex;align-items:center;gap:8px}
+.theme-btn{font-size:13px;font-weight:400;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;cursor:pointer;color:var(--muted)}
 .login{font-size:13px;font-weight:400;padding:6px 14px;border:1px solid var(--line);border-radius:999px}
 
 /* 검색창: 그라데이션 1.5px 테두리 */
@@ -48,7 +49,7 @@ button,input{font:inherit;color:inherit}
 .blob.b{width:max(30vw,190px);height:max(30vw,190px);left:32%;bottom:-16%;background:var(--green)}
 .blob.c{width:max(44vw,280px);height:max(44vw,280px);right:-14%;bottom:-14%;background:var(--yellow)}
 @media (max-width:640px){.blobs{bottom:-4vh}}
-@media (prefers-color-scheme:dark){.blob{opacity:.28}}
+html[data-theme="dark"] .blob{opacity:.28}
 
 /* 결과: 검색창 한 줄만 고정 */
 .results-page .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 20px 0}
