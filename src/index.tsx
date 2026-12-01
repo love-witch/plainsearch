@@ -4,7 +4,7 @@ import { runSearch } from "./search";
 import { logSearch, popularQueries, pruneLogs, purgeWithdrawn } from "./db";
 import { getWeather } from "./weather";
 import { HomePage, LeavePage, MessagePage, ResultsPage } from "./ui/pages";
-import { currentAccount, finishLogin, leave, loginUrl, logout, ssoReady } from "./auth";
+import { currentAccount, finishLogin, leave, loginUrl, logout, ssoReady, SERVICE_ID } from "./auth";
 import { SECTIONS, type Env, type Section } from "./types";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -31,6 +31,12 @@ app.get("/login", (c) => {
 app.get("/signup", (c) => {
   if (!ssoReady(c.env)) return loginNotReady(c);
   return c.redirect(loginUrl(c, c.req.query("next") ?? "/", true), 302);
+});
+/** 비밀번호 찾기 → 창구(플레인홉)의 '하이퍼리얼 통합 계정 › 비밀번호 찾기' (끝나면 플레인서치 로그인으로 돌아옴, 2026-12-01) */
+app.get("/forgot", (c) => {
+  const q = new URLSearchParams({ client: SERVICE_ID, origin: new URL(c.req.url).origin });
+  if (c.req.query("by") === "email") q.set("by", "email");
+  return c.redirect(`${(c.env.SSO_HOST || "https://plainhop.com").replace(/\/$/, "")}/forgot?${q}`, 302);
 });
 app.get("/sso/callback", async (c) => {
   const r = await finishLogin(c);
