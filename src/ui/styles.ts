@@ -125,4 +125,8 @@ section.sec{margin:0 0 26px}
 .empty{color:var(--muted);padding:40px 0}
 .foot{color:var(--muted);font-size:12px;padding:20px 0}
 .foot a{text-decoration:underline}
+.legal{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;padding:18px 20px calc(18px + env(safe-area-inset-bottom));font-size:11.5px;color:var(--muted)}
+.legal a{color:var(--muted);text-decoration:none}
+.legal a:hover{text-decoration:underline}
+.legal b{font-weight:500}
 `;

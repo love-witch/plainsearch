@@ -4,6 +4,9 @@ import { CSS } from "./styles";
 import { SECTIONS, SECTION_LABELS, type SearchResponse, type Section } from "../types";
 import type { Weather } from "../weather";
 
+/** 통합 계정 창구 (약관·개인정보처리방침·탈퇴) */
+const HUB = "https://plainhop.com";
+
 const VOICE_JS = `
 (function(){
   var btn=document.getElementById('mic'); var input=document.getElementById('q');
@@ -66,6 +69,13 @@ function Layout(props: { title: string; bodyClass: string; children: Child }) {
       </head>
       <body class={props.bodyClass}>
         {props.children}
+        {/* 통합 이용약관·개인정보처리방침은 창구(플레인홉) 한 곳에 있음 — 모든 서비스 화면에 게시 (약관 제2조, 2026-12-01) */}
+        <footer class="legal">
+          <a href={`${HUB}/terms`} rel="noopener">이용약관</a>
+          <a href={`${HUB}/privacy`} rel="noopener"><b>개인정보처리방침</b></a>
+          <a href={`${HUB}/faq`} rel="noopener">통합 계정 안내</a>
+          <span>© 하이퍼리얼</span>
+        </footer>
         <script>{raw(VOICE_JS)}</script>
         <script>{raw(THEME_JS)}</script>
       </body>
@@ -328,12 +338,13 @@ export function LeavePage() {
       <div class="wrap" style="padding-top:48px;max-width:520px">
         <h1 style="font-weight:300;font-size:24px;margin:0 0 16px">플레인서치 이용을 그만둘까요?</h1>
         <ul class="leave-list">
-          <li>내 차단·고정 사이트 설정이 지워져요.</li>
+          <li>내 차단·고정 사이트 설정이 바로 지워지고 되돌릴 수 없어요.</li>
+          <li>사이트 등록 신청은 신청 내용만 남고 내 계정과의 연결은 끊겨요.</li>
           <li>플레인서치 로그인이 모두 끊겨요.</li>
           <li><b>하이퍼리얼 통합 계정과 플레인홉·프레이홉은 그대로예요.</b></li>
           <li>나중에 다시 로그인하면 언제든 다시 쓸 수 있어요.</li>
         </ul>
-        <p class="meta">통합 계정까지 모두 탈퇴하려면 플레인홉의 계정 설정에서 할 수 있어요.</p>
+        <p class="meta">통합 계정까지 모두 탈퇴하려면 <a href={`${HUB}/account/withdraw`} rel="noopener">플레인홉의 계정 설정 › 회원 탈퇴</a>에서 할 수 있어요. 탈퇴하면 모든 서비스에서 함께 탈퇴돼요.</p>
         <form method="post" action="/leave" style="margin-top:24px">
           <button type="submit" class="login-btn" style="width:100%;border:0;cursor:pointer">플레인서치 이용 그만두기</button>
         </form>
