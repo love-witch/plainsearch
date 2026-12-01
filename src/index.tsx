@@ -1,9 +1,10 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { runSearch } from "./search";
 import { logSearch, popularQueries, pruneLogs } from "./db";
 import { getWeather } from "./weather";
-import { HomePage, ResultsPage } from "./ui/pages";
+import { HomePage, MessagePage, ResultsPage } from "./ui/pages";
+import { currentAccount, finishLogin, loginUrl, logout, ssoReady } from "./auth";
 import { SECTIONS, type Env, type Section } from "./types";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -13,7 +14,33 @@ app.use("*", secureHeaders({ referrerPolicy: "no-referrer" }));
 // Hono JSX는 doctype을 넣지 않으므로 직접 붙인다 (없으면 quirks 모드로 레이아웃이 깨짐)
 const page = (el: unknown) => "<!DOCTYPE html>" + String(el);
 
-app.get("/", (c) => c.html(page(<HomePage />)));
+app.get("/", async (c) => {
+  const me = await currentAccount(c);
+  return c.html(page(<HomePage loggedIn={!!me} />));
+});
+
+/* ---------- 통합 로그인 (src/auth.ts) ---------- */
+const noStore = { "Cache-Control": "no-store" };
+const loginNotReady = (c: Context<{ Bindings: Env }>) =>
+  c.html(page(<MessagePage title="로그인 준비 중" message="통합 계정 로그인을 준비하고 있어요. 조금만 기다려 주세요." link={{ href: "/", label: "처음으로" }} />), 503);
+
+app.get("/login", (c) => {
+  if (!ssoReady(c.env)) return loginNotReady(c);
+  return c.redirect(loginUrl(c, c.req.query("next") ?? "/"), 302);
+});
+app.get("/signup", (c) => {
+  if (!ssoReady(c.env)) return loginNotReady(c);
+  return c.redirect(loginUrl(c, c.req.query("next") ?? "/", true), 302);
+});
+app.get("/sso/callback", async (c) => {
+  const r = await finishLogin(c);
+  if ("next" in r) return c.redirect(r.next, 302);
+  return c.html(page(<MessagePage title="로그인하지 못했어요" message={r.error} link={{ href: "/login", label: "다시 로그인하기" }} />), 400, noStore);
+});
+app.post("/logout", async (c) => {
+  await logout(c);
+  return c.redirect("/", 303);
+});
 
 app.get("/search", async (c) => {
   const q = c.req.query("q")?.trim();
@@ -37,9 +64,9 @@ app.get("/search", async (c) => {
         cached: data.cached,
       }),
     );
-    const side = await sideP;
+    const [side, me] = await Promise.all([sideP, currentAccount(c)]);
     c.header("Cache-Control", "private, max-age=60");
-    return c.html(page(<ResultsPage data={data} active={active} side={side} debug={c.req.query("debug") === "1"} />));
+    return c.html(page(<ResultsPage data={data} active={active} side={side} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));
   } catch (e) {
     console.error(e);
     const empty = { query: q, sections: {}, hidden: 0, hiddenItems: [], rawCount: 0, cached: false };

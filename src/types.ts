@@ -5,8 +5,10 @@ export interface Env {
   BRAVE_API_KEY?: string;
   MOCK_SEARCH?: string;
   CACHE_TTL_SECONDS?: string;
-  SUPABASE_URL?: string;
-  SUPABASE_SERVICE_KEY?: string;
+  /** 통합 로그인 확인표 서명 키 (플레인홉·프레이홉과 같은 값, 비밀값) */
+  MEDIA_SIGNING_KEY?: string;
+  /** 통합 로그인 창 주소 (기본 https://plainhop.com) */
+  SSO_HOST?: string;
 }
 
 /** 결과 섹션 (화면 순서대로) */

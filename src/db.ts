@@ -36,6 +36,42 @@ export async function logSearch(env: Env, log: SearchLog): Promise<void> {
   );
 }
 
+/* ---------- 통합 로그인 (accounts 는 plainsearch.* 함수로만) ---------- */
+
+export async function sessionAccount(env: Env, tokenHash: string): Promise<string | null> {
+  const r = await withDb(env, (sql) => sql<{ a: string | null }[]>`select plainsearch.session_account(${tokenHash}) as a`);
+  return r?.[0]?.a ?? null;
+}
+
+export async function createSession(
+  env: Env,
+  s: { id: string; accountId: string; tokenHash: string; userAgent: string; expiresAt: number },
+): Promise<boolean> {
+  const r = await withDb(env, (sql) =>
+    sql`select plainsearch.create_session(${s.id}, ${s.accountId}, ${s.tokenHash}, ${s.userAgent}, ${s.expiresAt})`,
+  );
+  return r !== null;
+}
+
+export async function deleteSession(env: Env, tokenHash: string): Promise<void> {
+  await withDb(env, (sql) => sql`select plainsearch.delete_session(${tokenHash})`);
+}
+
+/** 로그인할 때 플레인서치 회원 표에 기록 (처음이면 추가), 회원 상태를 돌려줌. 실패하면 null */
+export async function touchMember(env: Env, accountId: string): Promise<string | null> {
+  const r = await withDb(env, async (sql) => {
+    const now = Date.now();
+    const rows = await sql<{ status: string }[]>`
+      insert into plainsearch.members (id, status, created_at, updated_at, last_login_at)
+      values (${accountId}, 'active', ${now}, ${now}, ${now})
+      on conflict (id) do update set last_login_at = excluded.last_login_at
+      returning status`;
+    await sql`select plainsearch.join_service(${accountId})`;
+    return rows[0]?.status ?? null;
+  });
+  return r ?? null;
+}
+
 /** 30일 지난 검색 로그 삭제 (매일 새벽 cron) */
 export async function pruneLogs(env: Env): Promise<number> {
   const r = await withDb(env, (sql) => sql`delete from plainsearch.search_logs where created_at < now() - interval '30 days'`);

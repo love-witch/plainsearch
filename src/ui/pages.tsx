@@ -73,13 +73,19 @@ function Layout(props: { title: string; bodyClass: string; children: Child }) {
   );
 }
 
-function Top() {
+function Top(props: { loggedIn?: boolean }) {
   return (
     <header class="top">
       <a href="/" class="logo">plainsearch</a>
       <div class="top-right">
         <button type="button" id="theme" class="theme-btn" aria-label="화면 모드 바꾸기">화면: 라이트</button>
-        <a href="/login" class="login">로그인</a>
+        {props.loggedIn ? (
+          <form method="post" action="/logout" style="margin:0">
+            <button type="submit" class="login" style="background:transparent;cursor:pointer">로그아웃</button>
+          </form>
+        ) : (
+          <a href="/login" class="login">로그인</a>
+        )}
       </div>
     </header>
   );
@@ -108,10 +114,10 @@ function SearchBox(props: { q?: string; section?: string; autofocus?: boolean })
   );
 }
 
-export function HomePage() {
+export function HomePage(props: { loggedIn?: boolean } = {}) {
   return (
     <Layout title="플레인서치" bodyClass="home">
-      <Top />
+      <Top loggedIn={props.loggedIn} />
       <main>
         <h1>
           찾고 싶은 것만,
@@ -142,6 +148,7 @@ export function ResultsPage(props: {
   data: SearchResponse;
   active: Section | "all";
   side?: { popular: string[]; weather: Weather | null };
+  loggedIn?: boolean;
   error?: string;
   debug?: boolean;
 }) {
@@ -155,7 +162,7 @@ export function ResultsPage(props: {
     : [];
   return (
     <Layout title={`${data.query} - 플레인서치`} bodyClass="results-page">
-      <Top />
+      <Top loggedIn={props.loggedIn} />
       <div class="bar">
         <div class="bar-in">
           <SearchBox q={data.query} section={active} />
@@ -228,10 +235,19 @@ export function ResultsPage(props: {
         </p>
       </div>
       <aside class="side" aria-label="사이드">
-        <div class="card login-box">
-          <p>로그인하면 나만의 차단·고정 사이트를 쓸 수 있어요.</p>
-          <a class="login-btn" href="/login">플레인서치 로그인</a>
-        </div>
+        {props.loggedIn ? (
+          <div class="card login-box">
+            <p>하이퍼리얼 통합 계정으로 로그인되어 있어요.</p>
+            <form method="post" action="/logout" style="margin:0">
+              <button type="submit" class="login-btn" style="width:100%;border:0;cursor:pointer">로그아웃</button>
+            </form>
+          </div>
+        ) : (
+          <div class="card login-box">
+            <p>로그인하면 나만의 차단·고정 사이트를 쓸 수 있어요.</p>
+            <a class="login-btn" href={`/login?next=${encodeURIComponent(`/search?q=${data.query}`)}`}>통합 계정으로 로그인</a>
+          </div>
+        )}
         {props.side?.weather ? (
           <div class="card weather">
             <span class="wx-icon" aria-hidden="true">{props.side.weather.icon}</span>
@@ -280,6 +296,24 @@ export function ResultsPage(props: {
           <p>광고 없는 좋은 사이트를 알고 계신가요? 사이트 등록은 곧 열려요.</p>
         </div>
       </aside>
+      </div>
+    </Layout>
+  );
+}
+
+/** 짧은 안내 화면 (로그인 실패 등) */
+export function MessagePage(props: { title: string; message: string; link?: { href: string; label: string } }) {
+  return (
+    <Layout title={`${props.title} - 플레인서치`} bodyClass="results-page">
+      <Top />
+      <div class="wrap" style="padding-top:60px;text-align:center">
+        <h1 style="font-weight:400;font-size:24px;margin:0 0 12px">{props.title}</h1>
+        <p class="meta" style="font-size:15px">{props.message}</p>
+        {props.link ? (
+          <p style="margin-top:24px">
+            <a class="login-btn" style="display:inline-block;padding:11px 28px" href={props.link.href}>{props.link.label}</a>
+          </p>
+        ) : null}
       </div>
     </Layout>
   );
