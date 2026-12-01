@@ -241,7 +241,7 @@ export function ResultsPage(props: {
             <form method="post" action="/logout" style="margin:0">
               <button type="submit" class="login-btn" style="width:100%;border:0;cursor:pointer">로그아웃</button>
             </form>
-            <a class="more" href="/leave">플레인서치 이용 그만두기</a>
+            <a class="leave-link" href="/leave">이용 그만두기</a>
           </div>
         ) : (
           <div class="card login-box">
