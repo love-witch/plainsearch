@@ -15,7 +15,7 @@ html{color-scheme:light}
 html[data-theme="dark"]{color-scheme:dark;--bg:#0d1230;--fg:#e8eaf6;--muted:#9aa0bd;--line:#252c52;--card:#121842;--link:#d4bcff}
 @media (max-width:640px){ :root{--fs:14px;--search-h:50px;--chip-h:30px} }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--fg)}
+html,body{margin:0;background:var(--bg);color:var(--fg);overflow-x:hidden}
 body{font-family:"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;font-weight:300;font-size:var(--fs);line-height:1.6;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 button,input{font:inherit;color:inherit}
@@ -38,28 +38,30 @@ button,input{font:inherit;color:inherit}
 .icon-btn.listening{color:var(--violet2)}
 
 /* 홈 */
-.home{min-height:100dvh;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.home{min-height:100dvh;display:flex;flex-direction:column;position:relative}
+.home .top{position:relative;z-index:1}
 .home main{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:680px;margin:0 auto;padding:0 20px 18vh;position:relative;z-index:1}
 .home h1{font-weight:300;font-size:clamp(44px,12vw,64px);line-height:1.3;letter-spacing:-.03em;margin:0 0 28px}
 .home h1 b{font-weight:600;background:var(--g-logo);-webkit-background-clip:text;background-clip:text;color:transparent}
 .home .hint{margin-top:18px;color:var(--muted);font-size:clamp(17px,4.8vw,19px);line-height:1.6}
-/* 배경: 천천히 움직이는 원 — 원마다 각자 그라데이션, 가운데 기준 */
-.blobs{--w:min(100vw,680px);position:absolute;top:0;bottom:0;left:50%;width:var(--w);transform:translateX(-50%);pointer-events:none;z-index:0}
+/* 배경: 움직이는 원 — 원마다 각자 그라데이션.
+   화면에 고정된 틀(.bg) 안에서 잘라 내므로 스크롤해도 아래·오른쪽 여백이 안 생김 */
+.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.blobs{--w:min(100vw,680px);position:absolute;top:0;bottom:0;left:50%;width:var(--w);margin-left:calc(var(--w) / -2)}
 .blob{position:absolute;border-radius:50%;will-change:transform}
 .blob.a{width:calc(var(--w)*.72);height:calc(var(--w)*.72);left:77%;bottom:calc(var(--w)*-.05);
-  background:linear-gradient(160deg,#eadcfb 0%,#dcd9fb 35%,#d3f1ec 75%,#d9f6e0 100%);animation:drift1 22s ease-in-out infinite alternate}
+  background:linear-gradient(160deg,#d8b8ff 0%,#c3c8ff 40%,#9fe8e0 80%,#a6f0bf 100%);animation:drift1 14s ease-in-out infinite alternate}
 .blob.d{width:calc(var(--w)*.33);height:calc(var(--w)*.33);left:79%;bottom:calc(var(--w)*.04);
-  background:linear-gradient(200deg,#dfeffc 0%,#d8f5ea 100%);opacity:.8;animation:drift2 18s ease-in-out infinite alternate}
+  background:linear-gradient(200deg,#b7dcff 0%,#a3f0cf 100%);opacity:.85;animation:drift2 10s ease-in-out infinite alternate}
 .blob.c{width:calc(var(--w)*.7);height:calc(var(--w)*.7);left:62%;bottom:calc(var(--w)*-.47);
-  background:linear-gradient(110deg,#dcf6df 0%,#f6f3b4 40%,#fff0a3 100%);animation:drift3 26s ease-in-out infinite alternate}
+  background:linear-gradient(110deg,#a8efbe 0%,#f3ef7a 45%,#ffd84a 100%);animation:drift3 16s ease-in-out infinite alternate}
 .blob.b{width:calc(var(--w)*.64);height:calc(var(--w)*.64);left:36%;bottom:calc(var(--w)*-.54);
-  background:linear-gradient(135deg,#d2f1f2 0%,#d6f6e3 55%,#e9f8d6 100%);animation:drift2 24s ease-in-out infinite alternate-reverse}
+  background:linear-gradient(135deg,#a6e3f5 0%,#a7f0c6 50%,#dff59a 100%);animation:drift2 13s ease-in-out infinite alternate-reverse}
 .blob.e{width:calc(var(--w)*.59);height:calc(var(--w)*.59);left:-26%;bottom:calc(var(--w)*-.41);
-  background:linear-gradient(120deg,#ead8fa 0%,#ded9fb 50%,#d6e6fb 100%);animation:drift1 28s ease-in-out infinite alternate-reverse}
-@keyframes drift1{to{transform:translate(calc(var(--w)*-.04),calc(var(--w)*-.03)) scale(1.04)}}
-@keyframes drift2{to{transform:translate(calc(var(--w)*.03),calc(var(--w)*-.04)) scale(.96)}}
-@keyframes drift3{to{transform:translate(calc(var(--w)*-.03),calc(var(--w)*.03)) scale(1.05)}}
-@media (prefers-reduced-motion:reduce){.blob{animation:none}}
+  background:linear-gradient(120deg,#dcb5ff 0%,#c4bfff 50%,#a9d4ff 100%);animation:drift1 17s ease-in-out infinite alternate-reverse}
+@keyframes drift1{from{transform:translate(0,0) scale(1)}to{transform:translate(calc(var(--w)*-.12),calc(var(--w)*-.08)) scale(1.08)}}
+@keyframes drift2{from{transform:translate(0,0) scale(1)}to{transform:translate(calc(var(--w)*.1),calc(var(--w)*-.1)) scale(.92)}}
+@keyframes drift3{from{transform:translate(0,0) scale(1)}to{transform:translate(calc(var(--w)*-.1),calc(var(--w)*.06)) scale(1.1)}}
 html[data-theme="dark"] .blob{opacity:.28}
 
 /* 결과: 검색창 한 줄만 고정 */

@@ -121,12 +121,14 @@ export function HomePage() {
         <SearchBox autofocus />
         <p class="hint">광고·협찬·AI 자동생성 글과 쇼핑 페이지는 걸러서 보여 드려요.</p>
       </main>
-      <div class="blobs" aria-hidden="true">
-        <span class="blob a" />
-        <span class="blob b" />
-        <span class="blob c" />
-        <span class="blob d" />
-        <span class="blob e" />
+      <div class="bg" aria-hidden="true">
+        <div class="blobs">
+          <span class="blob a" />
+          <span class="blob b" />
+          <span class="blob c" />
+          <span class="blob d" />
+          <span class="blob e" />
+        </div>
       </div>
     </Layout>
   );
