@@ -88,6 +88,8 @@ html[data-theme="dark"] .blob{opacity:.28}
 .popular a{display:flex;gap:12px;padding:5px 0;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .popular b{width:14px;flex:none;font-weight:500;background:var(--g-logo);-webkit-background-clip:text;background-clip:text;color:transparent}
 .side .muted{color:var(--muted)}
+.leave-list{margin:0 0 18px;padding-left:18px;line-height:1.9}
+.leave-list b{font-weight:500}
 .side .card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;background:var(--card)}
 .side h4{margin:0 0 8px;font-size:13px;font-weight:500;color:var(--muted)}
 .side p{margin:0;font-size:13px}

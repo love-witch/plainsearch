@@ -64,12 +64,37 @@ export async function touchMember(env: Env, accountId: string): Promise<string |
     const rows = await sql<{ status: string }[]>`
       insert into plainsearch.members (id, status, created_at, updated_at, last_login_at)
       values (${accountId}, 'active', ${now}, ${now}, ${now})
-      on conflict (id) do update set last_login_at = excluded.last_login_at
+      on conflict (id) do update set
+        last_login_at = excluded.last_login_at,
+        updated_at = excluded.updated_at,
+        -- 플레인서치만 그만뒀던 사람이 다시 로그인하면 다시 시작
+        status = case when plainsearch.members.status = 'left' then 'active' else plainsearch.members.status end,
+        deleted_at = case when plainsearch.members.status = 'left' then null else plainsearch.members.deleted_at end
       returning status`;
     await sql`select plainsearch.join_service(${accountId})`;
     return rows[0]?.status ?? null;
   });
   return r ?? null;
+}
+
+/**
+ * 플레인서치만 그만두기 — 통합 계정과 다른 서비스는 그대로
+ *  · 내 차단·고정 사이트 삭제, 사이트 등록 신청은 신청 내용만 남기고 내 계정과의 연결을 끊음
+ *  · 회원 상태 'left', 통합 계정의 플레인서치 이용·동의를 '그만둠'으로, 플레인서치 로그인 모두 끊기
+ */
+export async function leaveService(env: Env, accountId: string): Promise<boolean> {
+  const r = await withDb(env, (sql) =>
+    sql.begin(async (tx) => {
+      const now = Date.now();
+      await tx`delete from plainsearch.user_rules where user_id = ${accountId}`;
+      await tx`update plainsearch.submissions set user_id = null where user_id = ${accountId}`;
+      await tx`update plainsearch.members set status = 'left', deleted_at = ${now}, updated_at = ${now}
+               where id = ${accountId} and status = 'active'`;
+      await tx`select plainsearch.leave_service(${accountId})`;
+      return true;
+    }),
+  );
+  return r === true;
 }
 
 /** 30일 지난 검색 로그 삭제 (매일 새벽 cron) */

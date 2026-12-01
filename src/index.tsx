@@ -3,8 +3,8 @@ import { secureHeaders } from "hono/secure-headers";
 import { runSearch } from "./search";
 import { logSearch, popularQueries, pruneLogs } from "./db";
 import { getWeather } from "./weather";
-import { HomePage, MessagePage, ResultsPage } from "./ui/pages";
-import { currentAccount, finishLogin, loginUrl, logout, ssoReady } from "./auth";
+import { HomePage, LeavePage, MessagePage, ResultsPage } from "./ui/pages";
+import { currentAccount, finishLogin, leave, loginUrl, logout, ssoReady } from "./auth";
 import { SECTIONS, type Env, type Section } from "./types";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -36,6 +36,27 @@ app.get("/sso/callback", async (c) => {
   const r = await finishLogin(c);
   if ("next" in r) return c.redirect(r.next, 302);
   return c.html(page(<MessagePage title="로그인하지 못했어요" message={r.error} link={{ href: "/login", label: "다시 로그인하기" }} />), 400, noStore);
+});
+app.get("/leave", async (c) => {
+  const me = await currentAccount(c);
+  if (!me) return c.redirect("/login?next=/leave", 302);
+  return c.html(page(<LeavePage />), 200, noStore);
+});
+app.post("/leave", async (c) => {
+  const me = await currentAccount(c);
+  if (!me) return c.redirect("/", 303);
+  const ok = await leave(c, me);
+  return c.html(
+    page(
+      ok ? (
+        <MessagePage title="플레인서치 이용을 그만뒀어요" message="통합 계정과 다른 서비스는 그대로예요. 다시 로그인하면 언제든 다시 쓸 수 있어요." link={{ href: "/", label: "처음으로" }} />
+      ) : (
+        <MessagePage title="처리하지 못했어요" message="잠시 문제가 있어요. 조금 뒤 다시 시도해 주세요." link={{ href: "/leave", label: "다시 하기" }} />
+      ),
+    ),
+    ok ? 200 : 500,
+    noStore,
+  );
 });
 app.post("/logout", async (c) => {
   await logout(c);

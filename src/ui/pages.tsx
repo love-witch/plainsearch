@@ -241,6 +241,7 @@ export function ResultsPage(props: {
             <form method="post" action="/logout" style="margin:0">
               <button type="submit" class="login-btn" style="width:100%;border:0;cursor:pointer">로그아웃</button>
             </form>
+            <a class="more" href="/leave">플레인서치 이용 그만두기</a>
           </div>
         ) : (
           <div class="card login-box">
@@ -314,6 +315,29 @@ export function MessagePage(props: { title: string; message: string; link?: { hr
             <a class="login-btn" style="display:inline-block;padding:11px 28px" href={props.link.href}>{props.link.label}</a>
           </p>
         ) : null}
+      </div>
+    </Layout>
+  );
+}
+
+/** 플레인서치 이용 그만두기 확인 화면 */
+export function LeavePage() {
+  return (
+    <Layout title="플레인서치 이용 그만두기" bodyClass="results-page">
+      <Top loggedIn />
+      <div class="wrap" style="padding-top:48px;max-width:520px">
+        <h1 style="font-weight:300;font-size:24px;margin:0 0 16px">플레인서치 이용을 그만둘까요?</h1>
+        <ul class="leave-list">
+          <li>내 차단·고정 사이트 설정이 지워져요.</li>
+          <li>플레인서치 로그인이 모두 끊겨요.</li>
+          <li><b>하이퍼리얼 통합 계정과 플레인홉·프레이홉은 그대로예요.</b></li>
+          <li>나중에 다시 로그인하면 언제든 다시 쓸 수 있어요.</li>
+        </ul>
+        <p class="meta">통합 계정까지 모두 탈퇴하려면 플레인홉의 계정 설정에서 할 수 있어요.</p>
+        <form method="post" action="/leave" style="margin-top:24px">
+          <button type="submit" class="login-btn" style="width:100%;border:0;cursor:pointer">플레인서치 이용 그만두기</button>
+        </form>
+        <p style="text-align:center;margin-top:14px"><a class="meta" href="/">취소</a></p>
       </div>
     </Layout>
   );

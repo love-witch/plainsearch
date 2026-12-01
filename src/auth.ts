@@ -10,7 +10,7 @@
  */
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { createSession, deleteSession, sessionAccount, touchMember } from "./db";
+import { createSession, deleteSession, leaveService, sessionAccount, touchMember } from "./db";
 import type { Env } from "./types";
 
 export const SERVICE_ID = "plainsearch";
@@ -136,4 +136,13 @@ export async function logout(c: Context<{ Bindings: Env }>): Promise<void> {
   const token = getCookie(c, SESSION_COOKIE);
   if (token) await deleteSession(c.env, await sha256Hex(token));
   deleteCookie(c, SESSION_COOKIE, { path: "/" });
+}
+
+/** 플레인서치 이용 그만두기 (같은 사이트에서 보낸 요청만) */
+export async function leave(c: Context<{ Bindings: Env }>, accountId: string): Promise<boolean> {
+  const origin = c.req.header("origin");
+  if (origin && origin !== new URL(c.req.url).origin) return false;
+  const ok = await leaveService(c.env, accountId);
+  if (ok) deleteCookie(c, SESSION_COOKIE, { path: "/" });
+  return ok;
 }
