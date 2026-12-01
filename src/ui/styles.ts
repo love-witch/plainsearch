@@ -41,8 +41,8 @@ button,input{font:inherit;color:inherit}
 .home{min-height:100dvh;display:flex;flex-direction:column;position:relative}
 .home .top{position:relative;z-index:1}
 .home main{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:680px;margin:0 auto;padding:0 20px 18vh;position:relative;z-index:1}
-.home h1{font-weight:200;font-size:clamp(44px,12vw,64px);line-height:1.3;letter-spacing:-.03em;margin:0 0 28px}
-.home h1 b{font-weight:400;background:var(--g-logo);-webkit-background-clip:text;background-clip:text;color:transparent}
+.home h1{font-weight:100;font-size:clamp(44px,12vw,64px);line-height:1.3;letter-spacing:-.03em;margin:0 0 28px}
+.home h1 b{font-weight:600;background:var(--g-logo);-webkit-background-clip:text;background-clip:text;color:transparent}
 .home .hint{margin-top:14px;color:var(--muted);font-size:14px;line-height:1.6}
 /* 배경: 움직이는 원 — 원마다 각자 그라데이션.
    화면에 고정된 틀(.bg) 안에서 잘라 내므로 스크롤해도 아래·오른쪽 여백이 안 생김 */
