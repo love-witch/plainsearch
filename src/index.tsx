@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { runSearch } from "./search";
-import { logSearch, popularQueries, pruneLogs } from "./db";
+import { logSearch, popularQueries, pruneLogs, purgeWithdrawn } from "./db";
 import { getWeather } from "./weather";
 import { HomePage, LeavePage, MessagePage, ResultsPage } from "./ui/pages";
 import { currentAccount, finishLogin, leave, loginUrl, logout, ssoReady } from "./auth";
@@ -114,8 +114,9 @@ app.get("/healthz", (c) => c.text("ok"));
 
 export default {
   fetch: app.fetch,
-  /** 매일 새벽 3시(한국): 오래된 검색 로그 정리 */
+  /** 매일 새벽 3시(한국): 오래된 검색 로그 정리 + 탈퇴 30일 지난 회원 데이터 정리 */
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(pruneLogs(env).then((n) => console.log("pruned search_logs", n)));
+    ctx.waitUntil(purgeWithdrawn(env).then((n) => console.log("purged withdrawn members", n)));
   },
 } satisfies ExportedHandler<Env>;

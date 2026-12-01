@@ -6,12 +6,22 @@ import type { Env } from "./types";
  * 테이블은 모두 `plainsearch` 스키마 (플레인홉 ph·프레이홉 pray·accounts와 분리).
  * 나중에 DB를 옮기면 wrangler.toml의 Hyperdrive id만 바꾸면 된다.
  * DB가 없거나 실패해도 검색은 그대로 동작한다.
+ *
+ * 권한 (2026-12-01): 지금 Hyperdrive(ph-seoul)는 플레인홉과 같은 관리자 계정이라,
+ * 모든 쿼리를 트랜잭션 안에서 `set local role plainsearch_app` 으로 바꿔 돌린다
+ * → plainsearch 스키마와 로그인 함수만 쓸 수 있고 ph·pray·accounts 표는 못 건드림.
+ * (`set local` 이라 트랜잭션이 끝나면 원래대로 — Hyperdrive 가 연결을 다른 서비스와 나눠 써도 섞이지 않음)
+ * 전용 Hyperdrive(plainsearch_app 계정)로 바꿔도 이 코드는 그대로 동작한다.
  */
-async function withDb<T>(env: Env, fn: (sql: postgres.Sql) => Promise<T>): Promise<T | null> {
+type Tx = postgres.TransactionSql;
+async function withDb<T>(env: Env, fn: (sql: Tx) => Promise<T>): Promise<T | null> {
   if (!env.DB) return null;
   const sql = postgres(env.DB.connectionString, { max: 1, fetch_types: false, connect_timeout: 3 });
   try {
-    return await fn(sql);
+    return (await sql.begin(async (tx) => {
+      await tx`set local role plainsearch_app`;
+      return fn(tx);
+    })) as T;
   } catch (e) {
     console.error("db", e);
     return null;
@@ -83,8 +93,8 @@ export async function touchMember(env: Env, accountId: string): Promise<string |
  *  · 회원 상태 'left', 통합 계정의 플레인서치 이용·동의를 '그만둠'으로, 플레인서치 로그인 모두 끊기
  */
 export async function leaveService(env: Env, accountId: string): Promise<boolean> {
-  const r = await withDb(env, (sql) =>
-    sql.begin(async (tx) => {
+  // withDb 가 이미 한 트랜잭션으로 묶어 줌
+  const r = await withDb(env, async (tx) => {
       const now = Date.now();
       await tx`delete from plainsearch.user_rules where user_id = ${accountId}`;
       await tx`update plainsearch.submissions set user_id = null where user_id = ${accountId}`;
@@ -92,9 +102,30 @@ export async function leaveService(env: Env, accountId: string): Promise<boolean
                where id = ${accountId} and status = 'active'`;
       await tx`select plainsearch.leave_service(${accountId})`;
       return true;
-    }),
-  );
+  });
   return r === true;
+}
+
+/**
+ * 탈퇴 30일 뒤 정리 (2026-12-01, 통합 이용약관: 탈퇴 30일 뒤 서비스마다 자기 데이터를 지움)
+ * 통합 계정 탈퇴는 플레인홉(창구)이 plainsearch.members.status 를 'withdrawn' 으로 바꿈 (minihp lib/withdraw.ts)
+ * → 30일 지나면 내 차단·고정 사이트 삭제, 사이트 등록 신청은 계정 연결만 끊고, purged_at 표시. 통합 계정 정보는 창구가 지움
+ */
+export async function purgeWithdrawn(env: Env): Promise<number> {
+  const r = await withDb(env, async (tx) => {
+    const now = Date.now();
+    const cut = now - 30 * 86400_000;
+    const ids = (await tx<{ id: string }[]>`
+      select id from plainsearch.members
+      where status = 'withdrawn' and deleted_at is not null and deleted_at < ${cut} and purged_at is null
+      limit 500`).map((x) => x.id);
+    if (!ids.length) return 0;
+    await tx`delete from plainsearch.user_rules where user_id in ${tx(ids)}`;
+    await tx`update plainsearch.submissions set user_id = null where user_id in ${tx(ids)}`;
+    await tx`update plainsearch.members set purged_at = ${now}, updated_at = ${now} where id in ${tx(ids)}`;
+    return ids.length;
+  });
+  return r ?? 0;
 }
 
 /** 30일 지난 검색 로그 삭제 (매일 새벽 cron) */
