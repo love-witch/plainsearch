@@ -1,12 +1,15 @@
+// @ts-ignore 테스트(Node)에서만 씀
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { verifySsoCode } from "../src/auth";
 
 // 플레인홉(minihp lib/sso.ts signSsoCode)과 같은 방식으로 확인표를 만든다
 const KEY = "test-signing-key";
-const b64u = (b: Buffer) => b.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+// @ts-ignore
+const b64u = (b: any): string => b.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 function sign(a: string, c: string, s: string, e = Date.now() + 120_000) {
   const k = createHmac("sha256", KEY).update("sso|v1").digest();
+  // @ts-ignore
   const body = b64u(Buffer.from(JSON.stringify({ a, c, s, e, n: "x" })));
   return `${body}.${b64u(createHmac("sha256", k).update(body).digest())}`;
 }

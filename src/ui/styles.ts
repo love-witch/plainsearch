@@ -41,24 +41,24 @@ button,input{font:inherit;color:inherit}
 .home{min-height:100dvh;display:flex;flex-direction:column;position:relative}
 .home .top{position:relative;z-index:1}
 .home main{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:680px;margin:0 auto;padding:0 20px 18vh;position:relative;z-index:1}
-.home h1{font-weight:300;font-size:clamp(44px,12vw,64px);line-height:1.3;letter-spacing:-.03em;margin:0 0 28px}
-.home h1 b{font-weight:600;background:var(--g-logo);-webkit-background-clip:text;background-clip:text;color:transparent}
-.home .hint{margin-top:18px;color:var(--muted);font-size:clamp(17px,4.8vw,19px);line-height:1.6}
+.home h1{font-weight:200;font-size:clamp(44px,12vw,64px);line-height:1.3;letter-spacing:-.03em;margin:0 0 28px}
+.home h1 b{font-weight:400;background:var(--g-logo);-webkit-background-clip:text;background-clip:text;color:transparent}
+.home .hint{margin-top:14px;color:var(--muted);font-size:14px;line-height:1.6}
 /* 배경: 움직이는 원 — 원마다 각자 그라데이션.
    화면에 고정된 틀(.bg) 안에서 잘라 내므로 스크롤해도 아래·오른쪽 여백이 안 생김 */
 .bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .blobs{--w:min(100vw,680px);position:absolute;top:0;bottom:0;left:50%;width:var(--w);margin-left:calc(var(--w) / -2)}
-.blob{position:absolute;border-radius:50%;will-change:transform}
+.blob{position:absolute;border-radius:50%;opacity:.75;will-change:transform}
 .blob.a{width:calc(var(--w)*.72);height:calc(var(--w)*.72);left:77%;bottom:calc(var(--w)*-.05);
-  background:linear-gradient(160deg,#d8b8ff 0%,#c3c8ff 40%,#9fe8e0 80%,#a6f0bf 100%);animation:drift1 14s ease-in-out infinite alternate}
+  background:linear-gradient(160deg,#ece0ff 0%,#e3e4ff 45%,#d9f5ee 100%);animation:drift1 22s ease-in-out infinite alternate}
 .blob.d{width:calc(var(--w)*.33);height:calc(var(--w)*.33);left:79%;bottom:calc(var(--w)*.04);
-  background:linear-gradient(200deg,#b7dcff 0%,#a3f0cf 100%);opacity:.85;animation:drift2 10s ease-in-out infinite alternate}
+  background:linear-gradient(200deg,#e2f0ff 0%,#dcf7ec 100%);animation:drift2 18s ease-in-out infinite alternate}
 .blob.c{width:calc(var(--w)*.7);height:calc(var(--w)*.7);left:62%;bottom:calc(var(--w)*-.47);
-  background:linear-gradient(110deg,#a8efbe 0%,#f3ef7a 45%,#ffd84a 100%);animation:drift3 16s ease-in-out infinite alternate}
+  background:linear-gradient(110deg,#dcf7e4 0%,#fbf6cf 50%,#fff1bf 100%);animation:drift3 26s ease-in-out infinite alternate}
 .blob.b{width:calc(var(--w)*.64);height:calc(var(--w)*.64);left:36%;bottom:calc(var(--w)*-.54);
-  background:linear-gradient(135deg,#a6e3f5 0%,#a7f0c6 50%,#dff59a 100%);animation:drift2 13s ease-in-out infinite alternate-reverse}
+  background:linear-gradient(135deg,#dcf1fa 0%,#ddf7e9 50%,#f1f9d9 100%);animation:drift2 24s ease-in-out infinite alternate-reverse}
 .blob.e{width:calc(var(--w)*.59);height:calc(var(--w)*.59);left:-26%;bottom:calc(var(--w)*-.41);
-  background:linear-gradient(120deg,#dcb5ff 0%,#c4bfff 50%,#a9d4ff 100%);animation:drift1 17s ease-in-out infinite alternate-reverse}
+  background:linear-gradient(120deg,#efe0ff 0%,#e5e2ff 50%,#dfeafd 100%);animation:drift1 28s ease-in-out infinite alternate-reverse}
 @keyframes drift1{from{transform:translate(0,0) scale(1)}to{transform:translate(calc(var(--w)*-.12),calc(var(--w)*-.08)) scale(1.08)}}
 @keyframes drift2{from{transform:translate(0,0) scale(1)}to{transform:translate(calc(var(--w)*.1),calc(var(--w)*-.1)) scale(.92)}}
 @keyframes drift3{from{transform:translate(0,0) scale(1)}to{transform:translate(calc(var(--w)*-.1),calc(var(--w)*.06)) scale(1.1)}}
