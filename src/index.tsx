@@ -3,7 +3,8 @@ import { secureHeaders } from "hono/secure-headers";
 import { runSearch } from "./search";
 import { logSearch, popularQueries, pruneLogs, purgeWithdrawn } from "./db";
 import { getWeather } from "./weather";
-import { HomePage, LeavePage, MessagePage, ResultsPage } from "./ui/pages";
+import { AboutPage, ContactPage, DocPage, HomePage, LeavePage, MessagePage, ResultsPage } from "./ui/pages";
+import { hubDoc, type LegalDoc } from "./legal";
 import { currentAccount, finishLogin, leave, loginUrl, logout, ssoReady, SERVICE_ID } from "./auth";
 import { SECTIONS, type Env, type Section } from "./types";
 
@@ -115,6 +116,25 @@ app.get("/api/search", async (c) => {
     return c.json({ error: "upstream_error" }, 502);
   }
 });
+
+/* ---------- 사이트 아래 정보: 모두 플레인서치 안에서 ---------- */
+const DOCS: Record<string, [LegalDoc, string]> = {
+  "/terms": ["terms", "이용약관"],
+  "/privacy": ["privacy", "개인정보처리방침"],
+  "/account-guide": ["account", "통합 계정 안내"],
+};
+for (const [path, [doc, title]] of Object.entries(DOCS)) {
+  app.get(path, async (c) => {
+    const [html, me] = await Promise.all([hubDoc(c.env, doc), currentAccount(c)]);
+    return c.html(page(<DocPage title={title} html={html} loggedIn={!!me} />), html ? 200 : 503, {
+      "Cache-Control": me ? "private, no-store" : "public, max-age=300",
+    });
+  });
+}
+app.get("/faq", (c) => c.redirect("/account-guide", 301));
+app.get("/support", (c) => c.redirect("/contact", 301));
+app.get("/about", async (c) => c.html(page(<AboutPage loggedIn={!!(await currentAccount(c))} />)));
+app.get("/contact", async (c) => c.html(page(<ContactPage loggedIn={!!(await currentAccount(c))} />)));
 
 app.get("/healthz", (c) => c.text("ok"));
 

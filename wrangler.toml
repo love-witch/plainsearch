@@ -22,6 +22,11 @@ id = "4cb58a002bad46ee943e178af79c7c7b"
 
 # DB: Supabase Postgres의 plainsearch 스키마 (ph·pray·accounts와 분리)
 # DB를 따로 옮기면 새 Hyperdrive를 만들고 이 id만 바꾸면 됩니다.
+# 플레인홉(통합 계정 창구) Worker — 통합 이용약관·개인정보처리방침 조각을 불러와 우리 화면 안에 보여 줌
+[[services]]
+binding = "HUB"
+service = "minihp"
+
 [[hyperdrive]]
 binding = "DB"
 id = "e818cac132694140be89fd18b489bf88"

@@ -3,6 +3,7 @@ import type { Child } from "hono/jsx";
 import { CSS } from "./styles";
 import { SECTIONS, SECTION_LABELS, type SearchResponse, type Section } from "../types";
 import type { Weather } from "../weather";
+import { BUSINESS } from "../legal";
 
 /** 통합 계정 창구 (약관·개인정보처리방침·탈퇴) */
 const HUB = "https://plainhop.com";
@@ -52,7 +53,7 @@ const IconMic = () => (
   </svg>
 );
 
-function Layout(props: { title: string; bodyClass: string; children: Child }) {
+function Layout(props: { title: string; bodyClass: string; loggedIn?: boolean; children: Child }) {
   return (
     <html lang="ko">
       <head>
@@ -70,12 +71,7 @@ function Layout(props: { title: string; bodyClass: string; children: Child }) {
       <body class={props.bodyClass}>
         {props.children}
         {/* 통합 이용약관·개인정보처리방침은 창구(플레인홉) 한 곳에 있음 — 모든 서비스 화면에 게시 (약관 제2조, 2026-12-01) */}
-        <footer class="legal">
-          <a href={`${HUB}/terms`} rel="noopener">이용약관</a>
-          <a href={`${HUB}/privacy`} rel="noopener"><b>개인정보처리방침</b></a>
-          <a href={`${HUB}/faq`} rel="noopener">통합 계정 안내</a>
-          <span>© 하이퍼리얼</span>
-        </footer>
+        <SiteFooter loggedIn={props.loggedIn} />
         <script>{raw(VOICE_JS)}</script>
         <script>{raw(THEME_JS)}</script>
       </body>
@@ -126,7 +122,7 @@ function SearchBox(props: { q?: string; section?: string; autofocus?: boolean })
 
 export function HomePage(props: { loggedIn?: boolean } = {}) {
   return (
-    <Layout title="플레인서치" bodyClass="home">
+    <Layout title="플레인서치" bodyClass="home" loggedIn={props.loggedIn}>
       <Top loggedIn={props.loggedIn} />
       <main>
         <h1>
@@ -171,7 +167,7 @@ export function ResultsPage(props: {
     ? SECTIONS.flatMap((s) => data.sections[s] ?? []).filter((r) => r.thumbnail).slice(0, 10)
     : [];
   return (
-    <Layout title={`${data.query} - 플레인서치`} bodyClass="results-page">
+    <Layout title={`${data.query} - 플레인서치`} bodyClass="results-page" loggedIn={props.loggedIn}>
       <Top loggedIn={props.loggedIn} />
       <div class="bar">
         <div class="bar-in">
@@ -333,7 +329,7 @@ export function MessagePage(props: { title: string; message: string; link?: { hr
 /** 플레인서치 이용 그만두기 확인 화면 */
 export function LeavePage() {
   return (
-    <Layout title="플레인서치 이용 그만두기" bodyClass="results-page">
+    <Layout title="플레인서치 이용 그만두기" bodyClass="results-page" loggedIn>
       <Top loggedIn />
       <div class="wrap" style="padding-top:48px;max-width:520px">
         <h1 style="font-weight:300;font-size:24px;margin:0 0 16px">플레인서치 이용을 그만둘까요?</h1>
@@ -350,6 +346,114 @@ export function LeavePage() {
         </form>
         <p style="text-align:center;margin-top:14px"><a class="meta" href="/">취소</a></p>
       </div>
+    </Layout>
+  );
+}
+
+/** 사이트 아래 정보 — 모든 문서는 플레인서치 안(plainsearch.co.kr)에서 열림 */
+function SiteFooter(props: { loggedIn?: boolean }) {
+  return (
+    <footer class="site-foot">
+      <nav class="sf-row">
+        {props.loggedIn ? (
+          <form method="post" action="/logout" class="sf-inline">
+            <button type="submit">로그아웃</button>
+          </form>
+        ) : (
+          <a href="/login">로그인</a>
+        )}
+        <a href="/about">검색 기준</a>
+        <a href="/contact">고객센터</a>
+      </nav>
+      <nav class="sf-row">
+        <a href="/privacy"><b>개인정보처리방침</b></a>
+        <a href="/terms">이용약관</a>
+        <a href="/account-guide">통합 계정 안내</a>
+      </nav>
+      <details class="sf-biz">
+        <summary>하이퍼리얼 사업자 정보</summary>
+        <dl>
+          {BUSINESS.map(([k, v]) => (
+            <div>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+      <p class="sf-copy">© 하이퍼리얼. 플레인서치는 하이퍼리얼 통합 계정으로 운영돼요.</p>
+    </footer>
+  );
+}
+
+/** 통합 문서(이용약관·개인정보처리방침·통합 계정 안내)를 플레인서치 화면 안에 */
+export function DocPage(props: { title: string; html: string | null; loggedIn?: boolean }) {
+  return (
+    <Layout title={`${props.title} - 플레인서치`} bodyClass="results-page doc-page" loggedIn={props.loggedIn}>
+      <Top loggedIn={props.loggedIn} />
+      <article class="doc">
+        <h1>{props.title}</h1>
+        {props.html ? (
+          <div class="doc-body">{raw(props.html)}</div>
+        ) : (
+          <p class="meta">문서를 잠시 불러오지 못했어요. 조금 뒤 다시 열어 주세요.</p>
+        )}
+      </article>
+    </Layout>
+  );
+}
+
+/** 검색 기준 */
+export function AboutPage(props: { loggedIn?: boolean }) {
+  return (
+    <Layout title="검색 기준 - 플레인서치" bodyClass="results-page doc-page" loggedIn={props.loggedIn}>
+      <Top loggedIn={props.loggedIn} />
+      <article class="doc">
+        <h1>검색 기준</h1>
+        <p>플레인서치는 광고·협찬 글과 자동으로 만든 글을 걸러 내고, 사람이 직접 만든 사이트와 글을 먼저 보여 드려요.</p>
+        <h2>보여 드리는 것</h2>
+        <ul>
+          <li><b>웹사이트</b> — 기관·회사·단체의 공식 사이트, 정보 사이트</li>
+          <li><b>개인경험</b> — 직접 겪고 쓴 블로그·커뮤니티 글</li>
+          <li><b>뉴스</b> — 언론사 기사</li>
+          <li>음악·콘텐츠 등 섹션별로 나눠서 보여 드려요.</li>
+        </ul>
+        <h2>걸러 내는 것</h2>
+        <ul>
+          <li>쇼핑몰 상품 페이지, 유튜브·쇼츠 같은 영상 페이지</li>
+          <li>원고료·협찬·제품 제공을 받고 쓴 글 — 블로그 글은 본문 끝까지 열어 광고 표시를 확인해요.</li>
+          <li>체험단·제휴 링크(쿠팡 파트너스 등)가 들어간 글</li>
+          <li>자동으로 만든 글, 같은 내용을 여러 곳에 퍼뜨린 글</li>
+        </ul>
+        <p>걸러 낸 결과가 몇 개인지는 검색 결과 위와 오른쪽 사이드에 늘 보여 드리고, 무엇을 왜 걸렀는지도 볼 수 있어요.</p>
+        <h2>결과는 어디서 오나요?</h2>
+        <p>지금은 <a href="https://search.brave.com" rel="noopener">Brave Search</a>의 웹 검색 결과를 받아 플레인서치 기준으로 다시 고르고 있어요. 앞으로 직접 모은 사이트 목록을 늘려 갈 예정이에요.</p>
+        <p class="meta">기준에 맞지 않는 결과를 보셨다면 <a href="/contact">고객센터</a>로 알려 주세요.</p>
+      </article>
+    </Layout>
+  );
+}
+
+/** 고객센터 */
+export function ContactPage(props: { loggedIn?: boolean }) {
+  const email = BUSINESS.find(([k]) => k === "이메일")?.[1] ?? "";
+  return (
+    <Layout title="고객센터 - 플레인서치" bodyClass="results-page doc-page" loggedIn={props.loggedIn}>
+      <Top loggedIn={props.loggedIn} />
+      <article class="doc">
+        <h1>고객센터</h1>
+        <p>검색 결과 오류, 걸러져야 할 광고 글, 계정 문의 등은 아래 이메일로 보내 주세요.</p>
+        <div class="contact-box">
+          <div><span>이메일</span><b>{email}</b></div>
+          <div><span>전화</span><b>070-4517-1199</b><em>자동응답 전용 · 문의는 이메일로</em></div>
+        </div>
+        <h2>자주 묻는 질문</h2>
+        <ul>
+          <li><b>로그인·비밀번호</b> — 플레인서치는 하이퍼리얼 통합 계정으로 로그인해요. <a href="/account-guide">통합 계정 안내</a>를 확인해 주세요.</li>
+          <li><b>플레인서치만 그만두기</b> — 로그인 후 오른쪽 로그인 칸 아래 '이용 그만두기'에서 할 수 있어요. 통합 계정은 그대로예요.</li>
+          <li><b>검색 결과 기준</b> — <a href="/about">검색 기준</a>에서 확인할 수 있어요.</li>
+        </ul>
+      </article>
     </Layout>
   );
 }

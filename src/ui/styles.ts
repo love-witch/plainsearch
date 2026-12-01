@@ -125,8 +125,39 @@ section.sec{margin:0 0 26px}
 .empty{color:var(--muted);padding:40px 0}
 .foot{color:var(--muted);font-size:12px;padding:20px 0}
 .foot a{text-decoration:underline}
-.legal{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;padding:18px 20px calc(18px + env(safe-area-inset-bottom));font-size:11.5px;color:var(--muted)}
-.legal a{color:var(--muted);text-decoration:none}
-.legal a:hover{text-decoration:underline}
-.legal b{font-weight:500}
+/* 사이트 아래 정보 */
+.site-foot{position:relative;z-index:1;margin-top:auto;padding:28px 20px calc(24px + env(safe-area-inset-bottom));text-align:center;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 85%,transparent)}
+.home .site-foot{border-top:0;background:transparent}
+.sf-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin:0 0 8px}
+.sf-row>*+*::before{content:"";display:inline-block;width:1px;height:10px;background:var(--line);margin:0 12px;vertical-align:middle}
+.sf-row a,.sf-inline button{color:var(--muted);text-decoration:none;font:inherit;background:none;border:0;padding:0;cursor:pointer}
+.sf-row a:hover,.sf-inline button:hover{text-decoration:underline}
+.sf-row b{font-weight:600;color:var(--fg)}
+.sf-inline{display:inline;margin:0}
+.sf-biz{margin:6px auto 0;max-width:420px}
+.sf-biz summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:4px}
+.sf-biz summary::-webkit-details-marker{display:none}
+.sf-biz summary::after{content:"";width:6px;height:6px;border:solid var(--muted);border-width:0 1px 1px 0;transform:rotate(45deg) translateY(-2px);margin-left:4px}
+.sf-biz[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
+.sf-biz dl{margin:12px 0 0;text-align:left;font-size:12px;line-height:1.8}
+.sf-biz dl div{display:flex;gap:10px}
+.sf-biz dt{flex:none;width:96px;color:var(--muted)}
+.sf-biz dd{margin:0;color:var(--fg);opacity:.8}
+.sf-copy{margin:14px 0 0;font-size:11.5px;opacity:.8}
+/* 문서 화면 (약관·개인정보처리방침·검색 기준·고객센터) */
+.doc{max-width:760px;margin:0 auto;padding:28px 20px 60px;line-height:1.75;font-size:15px}
+.doc h1{font-weight:300;font-size:26px;margin:0 0 20px}
+.doc h2,.doc-body h2,.doc-body h3{font-weight:500;font-size:17px;margin:28px 0 8px}
+.doc ul,.doc ol{padding-left:20px}
+.doc b,.doc strong{font-weight:500}
+.doc a{color:var(--link)}
+.doc table{border-collapse:collapse;width:100%;font-size:13px}
+.doc th,.doc td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.doc .table-scroll{overflow-x:auto}
+.doc .legal-note{color:var(--muted);font-size:13px}
+.contact-box{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:16px 0}
+.contact-box div{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:4px 0}
+.contact-box span{width:56px;color:var(--muted);font-size:13px}
+.contact-box b{font-weight:500}
+.contact-box em{font-style:normal;color:var(--muted);font-size:12px}
 `;

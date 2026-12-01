@@ -2,6 +2,8 @@ export interface Env {
   CACHE?: KVNamespace;
   /** Hyperdrive → Supabase Postgres (plainsearch 스키마만 사용) */
   DB?: Hyperdrive;
+  /** 서비스 연결 → 플레인홉(minihp) Worker: 통합 문서 조각을 불러옴 */
+  HUB?: Fetcher;
   BRAVE_API_KEY?: string;
   MOCK_SEARCH?: string;
   CACHE_TTL_SECONDS?: string;
