@@ -364,24 +364,22 @@ function SiteFooter(props: { loggedIn?: boolean }) {
         )}
         <a href="/about">검색 기준</a>
         <a href="/contact">고객센터</a>
+        <a href="/account-guide">통합 계정 안내</a>
       </nav>
       <nav class="sf-row">
         <a href="/privacy"><b>개인정보처리방침</b></a>
         <a href="/terms">이용약관</a>
-        <a href="/account-guide">통합 계정 안내</a>
+        <button type="button" class="sf-biz-btn" aria-expanded="false" aria-controls="sf-biz">사업자 정보</button>
       </nav>
-      <details class="sf-biz">
-        <summary>하이퍼리얼 사업자 정보</summary>
-        <dl>
-          {BUSINESS.map(([k, v]) => (
-            <div>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </details>
-      <p class="sf-copy">© 하이퍼리얼. 플레인서치는 하이퍼리얼 통합 계정으로 운영돼요.</p>
+      <dl id="sf-biz" class="sf-biz" hidden>
+        {BUSINESS.map(([k, v]) => (
+          <div>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <script>{raw(`(function(){var b=document.querySelector('.sf-biz-btn'),d=document.getElementById('sf-biz');if(!b||!d)return;b.addEventListener('click',function(){var o=d.hidden;d.hidden=!o;b.setAttribute('aria-expanded',String(o))})})();`)}</script>
     </footer>
   );
 }
