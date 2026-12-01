@@ -21,7 +21,7 @@ a{color:inherit;text-decoration:none}
 button,input{font:inherit;color:inherit}
 
 /* 상단: 로고+로그인 한 줄 */
-.top{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 20px}
+.top{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 20px;width:100%;max-width:760px;margin:0 auto}
 .logo{font-weight:500;font-size:20px;letter-spacing:-.02em;background:var(--g-logo);-webkit-background-clip:text;background-clip:text;color:transparent}
 .top-right{display:flex;align-items:center;gap:8px}
 .theme-btn{font-size:13px;font-weight:400;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;cursor:pointer;color:var(--muted)}
@@ -40,25 +40,60 @@ button,input{font:inherit;color:inherit}
 /* 홈 */
 .home{min-height:100dvh;display:flex;flex-direction:column;overflow:hidden;position:relative}
 .home main{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:680px;margin:0 auto;padding:0 20px 18vh;position:relative;z-index:1}
-.home h1{font-weight:300;font-size:clamp(26px,5vw,40px);line-height:1.3;letter-spacing:-.03em;margin:0 0 28px}
+.home h1{font-weight:300;font-size:clamp(44px,12vw,64px);line-height:1.3;letter-spacing:-.03em;margin:0 0 28px}
 .home h1 b{font-weight:600;background:var(--g-logo);-webkit-background-clip:text;background-clip:text;color:transparent}
-.home .hint{margin-top:14px;color:var(--muted);font-size:13px}
-.blobs{position:absolute;inset:auto 0 -12vh 0;height:46vh;pointer-events:none;z-index:0}
-.blob{position:absolute;border-radius:50%;filter:blur(40px);opacity:.55}
-.blob.a{width:max(38vw,240px);height:max(38vw,240px);left:-8%;bottom:-8%;background:var(--violet)}
-.blob.b{width:max(30vw,190px);height:max(30vw,190px);left:32%;bottom:-16%;background:var(--green)}
-.blob.c{width:max(44vw,280px);height:max(44vw,280px);right:-14%;bottom:-14%;background:var(--yellow)}
-@media (max-width:640px){.blobs{bottom:-4vh}}
+.home .hint{margin-top:18px;color:var(--muted);font-size:clamp(17px,4.8vw,19px);line-height:1.6}
+/* 배경: 천천히 움직이는 원 — 원마다 각자 그라데이션, 가운데 기준 */
+.blobs{--w:min(100vw,680px);position:absolute;top:0;bottom:0;left:50%;width:var(--w);transform:translateX(-50%);pointer-events:none;z-index:0}
+.blob{position:absolute;border-radius:50%;will-change:transform}
+.blob.a{width:calc(var(--w)*.72);height:calc(var(--w)*.72);left:77%;bottom:calc(var(--w)*-.05);
+  background:linear-gradient(160deg,#eadcfb 0%,#dcd9fb 35%,#d3f1ec 75%,#d9f6e0 100%);animation:drift1 22s ease-in-out infinite alternate}
+.blob.d{width:calc(var(--w)*.33);height:calc(var(--w)*.33);left:79%;bottom:calc(var(--w)*.04);
+  background:linear-gradient(200deg,#dfeffc 0%,#d8f5ea 100%);opacity:.8;animation:drift2 18s ease-in-out infinite alternate}
+.blob.c{width:calc(var(--w)*.7);height:calc(var(--w)*.7);left:62%;bottom:calc(var(--w)*-.47);
+  background:linear-gradient(110deg,#dcf6df 0%,#f6f3b4 40%,#fff0a3 100%);animation:drift3 26s ease-in-out infinite alternate}
+.blob.b{width:calc(var(--w)*.64);height:calc(var(--w)*.64);left:36%;bottom:calc(var(--w)*-.54);
+  background:linear-gradient(135deg,#d2f1f2 0%,#d6f6e3 55%,#e9f8d6 100%);animation:drift2 24s ease-in-out infinite alternate-reverse}
+.blob.e{width:calc(var(--w)*.59);height:calc(var(--w)*.59);left:-26%;bottom:calc(var(--w)*-.41);
+  background:linear-gradient(120deg,#ead8fa 0%,#ded9fb 50%,#d6e6fb 100%);animation:drift1 28s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate(calc(var(--w)*-.04),calc(var(--w)*-.03)) scale(1.04)}}
+@keyframes drift2{to{transform:translate(calc(var(--w)*.03),calc(var(--w)*-.04)) scale(.96)}}
+@keyframes drift3{to{transform:translate(calc(var(--w)*-.03),calc(var(--w)*.03)) scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.blob{animation:none}}
 html[data-theme="dark"] .blob{opacity:.28}
 
 /* 결과: 검색창 한 줄만 고정 */
 .results-page .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 20px 0}
+.results-page .top{max-width:1140px}
+.results-page .bar{padding:6px 0 0}
+.bar-in{max-width:1140px;margin:0 auto;padding:0 20px}
 .results-page .bar .search{max-width:760px}
-.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:12px 20px 10px;max-width:800px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:12px 20px 10px;max-width:1140px;margin:0 auto}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:var(--chip-h);display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:400;white-space:nowrap}
 .chip.on{border-color:transparent;background:var(--g-chip);color:#1b1d29}
-.wrap{max-width:760px;padding:4px 20px 80px}
+/* 결과 본문 760px + 오른쪽 사이드 300px */
+.layout{display:flex;gap:40px;align-items:flex-start;max-width:1140px;margin:0 auto;padding:4px 20px 80px}
+.wrap{flex:1;min-width:0;max-width:760px}
+.side{flex:none;width:300px}
+.login-box p{margin:0 0 12px;color:var(--muted)}
+.login-btn{display:block;text-align:center;padding:11px 0;border-radius:999px;background:var(--g-chip);color:#1b1d29;font-size:14px;font-weight:500}
+.weather{display:flex;align-items:center;gap:14px}
+.wx-icon{font-size:34px;line-height:1}
+.wx-temp{font-size:24px;font-weight:400;line-height:1.2}
+.wx-desc{font-size:13px;color:var(--muted)}
+.popular{list-style:none;margin:0;padding:0;counter-reset:none}
+.popular a{display:flex;gap:12px;padding:5px 0;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.popular b{width:14px;flex:none;font-weight:500;background:var(--g-logo);-webkit-background-clip:text;background-clip:text;color:transparent}
+.side .muted{color:var(--muted)}
+.side .card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;background:var(--card)}
+.side h4{margin:0 0 8px;font-size:13px;font-weight:500;color:var(--muted)}
+.side p{margin:0;font-size:13px}
+.side ul{list-style:none;margin:0;padding:0}
+.side li a{display:flex;justify-content:space-between;padding:5px 0;font-size:14px}
+.side li a span{color:var(--muted);font-size:12px}
+.side .more{display:inline-block;margin-top:8px;font-size:12px;color:var(--link)}
+@media (max-width:1000px){.side{display:none}}
 .meta{color:var(--muted);font-size:12px;margin:2px 0 14px}
 section.sec{margin:0 0 26px}
 .sec h2{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;margin:0 0 6px;color:var(--muted);letter-spacing:.02em}

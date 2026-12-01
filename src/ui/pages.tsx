@@ -2,6 +2,7 @@ import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
 import { CSS } from "./styles";
 import { SECTIONS, SECTION_LABELS, type SearchResponse, type Section } from "../types";
+import type { Weather } from "../weather";
 
 const VOICE_JS = `
 (function(){
@@ -124,6 +125,8 @@ export function HomePage() {
         <span class="blob a" />
         <span class="blob b" />
         <span class="blob c" />
+        <span class="blob d" />
+        <span class="blob e" />
       </div>
     </Layout>
   );
@@ -133,7 +136,13 @@ function favicon(host: string) {
   return `https://icons.duckduckgo.com/ip3/${host}.ico`;
 }
 
-export function ResultsPage(props: { data: SearchResponse; active: Section | "all"; error?: string; debug?: boolean }) {
+export function ResultsPage(props: {
+  data: SearchResponse;
+  active: Section | "all";
+  side?: { popular: string[]; weather: Weather | null };
+  error?: string;
+  debug?: boolean;
+}) {
   const { data, active } = props;
   const q = encodeURIComponent(data.query);
   const shown = SECTIONS.filter((s) => (active === "all" || active === s) && data.sections[s]?.length);
@@ -146,7 +155,9 @@ export function ResultsPage(props: { data: SearchResponse; active: Section | "al
     <Layout title={`${data.query} - 플레인서치`} bodyClass="results-page">
       <Top />
       <div class="bar">
-        <SearchBox q={data.query} section={active} />
+        <div class="bar-in">
+          <SearchBox q={data.query} section={active} />
+        </div>
       </div>
       <nav class="chips" aria-label="섹션">
         <a class={`chip ${active === "all" ? "on" : ""}`} href={`/search?q=${q}`}>전체</a>
@@ -156,6 +167,7 @@ export function ResultsPage(props: { data: SearchResponse; active: Section | "al
           </a>
         ))}
       </nav>
+      <div class="layout">
       <div class="wrap">
         <p class="meta">
           결과 {total}개 · 걸러 낸 결과 {data.hidden}개{data.cached ? " · 캐시" : ""}
@@ -212,6 +224,60 @@ export function ResultsPage(props: { data: SearchResponse; active: Section | "al
         <p class="foot">
           웹 검색 결과 제공: <a href="https://search.brave.com" rel="noopener">Brave Search</a>
         </p>
+      </div>
+      <aside class="side" aria-label="사이드">
+        <div class="card login-box">
+          <p>로그인하면 나만의 차단·고정 사이트를 쓸 수 있어요.</p>
+          <a class="login-btn" href="/login">플레인서치 로그인</a>
+        </div>
+        {props.side?.weather ? (
+          <div class="card weather">
+            <span class="wx-icon" aria-hidden="true">{props.side.weather.icon}</span>
+            <div>
+              <div class="wx-temp">{props.side.weather.temp}°</div>
+              <div class="wx-desc">{props.side.weather.place} · {props.side.weather.label}</div>
+            </div>
+          </div>
+        ) : null}
+        <div class="card">
+          <h4>인기 검색어</h4>
+          {props.side?.popular.length ? (
+            <ol class="popular">
+              {props.side.popular.map((p, i) => (
+                <li>
+                  <a href={`/search?q=${encodeURIComponent(p)}`}>
+                    <b>{i + 1}</b>
+                    {p}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p class="muted">아직 모으는 중이에요.</p>
+          )}
+        </div>
+        <div class="card">
+          <h4>걸러 낸 결과</h4>
+          <p>광고·협찬·AI 자동생성 글과 쇼핑·영상 페이지 {data.hidden}개를 걸렀어요.</p>
+          <a class="more" href={`/search?q=${q}&debug=1`}>걸러 낸 결과 보기</a>
+        </div>
+        <div class="card">
+          <h4>섹션 바로가기</h4>
+          <ul>
+            {SECTIONS.filter((s) => data.sections[s]?.length).map((s) => (
+              <li>
+                <a href={`/search?q=${q}&s=${s}`}>
+                  {SECTION_LABELS[s]} <span>{data.sections[s]!.length}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="card">
+          <h4>사이트 등록</h4>
+          <p>광고 없는 좋은 사이트를 알고 계신가요? 사이트 등록은 곧 열려요.</p>
+        </div>
+      </aside>
       </div>
     </Layout>
   );

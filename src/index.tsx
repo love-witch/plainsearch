@@ -1,6 +1,8 @@
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { runSearch } from "./search";
+import { logSearch, popularQueries } from "./supabase";
+import { getWeather } from "./weather";
 import { HomePage, ResultsPage } from "./ui/pages";
 import { SECTIONS, type Env, type Section } from "./types";
 
@@ -18,15 +20,31 @@ app.get("/search", async (c) => {
   if (!q) return c.redirect("/");
   const s = c.req.query("s") as Section | undefined;
   const active = s && (SECTIONS as readonly string[]).includes(s) ? s : "all";
+  // 사이드(인기 검색어·날씨)는 검색과 동시에 가져오고, 실패해도 검색 화면은 그대로
+  const sideP = Promise.all([
+    popularQueries(c.env),
+    getWeather(c.req.raw.cf as { latitude?: string; longitude?: string; city?: string } | undefined, c.env.CACHE),
+  ]).then(([popular, weather]) => ({ popular, weather }));
   try {
     const data = await runSearch(c.env, q);
+    const total = Object.values(data.sections).reduce((n, l) => n + (l?.length ?? 0), 0);
+    c.executionCtx.waitUntil(
+      logSearch(c.env, {
+        query: data.query,
+        section: active === "all" ? null : active,
+        result_count: total,
+        hidden_count: data.hidden,
+        cached: data.cached,
+      }),
+    );
+    const side = await sideP;
     c.header("Cache-Control", "private, max-age=60");
-    return c.html(page(<ResultsPage data={data} active={active} debug={c.req.query("debug") === "1"} />));
+    return c.html(page(<ResultsPage data={data} active={active} side={side} debug={c.req.query("debug") === "1"} />));
   } catch (e) {
     console.error(e);
     const empty = { query: q, sections: {}, hidden: 0, hiddenItems: [], rawCount: 0, cached: false };
     return c.html(
-      page(<ResultsPage data={empty} active={active} error="검색 서버에 잠시 문제가 있어요. 조금 뒤 다시 시도해 주세요." />),
+      page(<ResultsPage data={empty} active={active} side={await sideP} error="검색 서버에 잠시 문제가 있어요. 조금 뒤 다시 시도해 주세요." />),
       502,
     );
   }
