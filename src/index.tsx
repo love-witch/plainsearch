@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { runSearch } from "./search";
-import { logSearch, popularQueries } from "./db";
+import { logSearch, popularQueries, pruneLogs } from "./db";
 import { getWeather } from "./weather";
 import { HomePage, ResultsPage } from "./ui/pages";
 import { SECTIONS, type Env, type Section } from "./types";
@@ -64,4 +64,10 @@ app.get("/api/search", async (c) => {
 
 app.get("/healthz", (c) => c.text("ok"));
 
-export default app;
+export default {
+  fetch: app.fetch,
+  /** 매일 새벽 3시(한국): 오래된 검색 로그 정리 */
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(pruneLogs(env).then((n) => console.log("pruned search_logs", n)));
+  },
+} satisfies ExportedHandler<Env>;

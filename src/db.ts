@@ -36,6 +36,12 @@ export async function logSearch(env: Env, log: SearchLog): Promise<void> {
   );
 }
 
+/** 30일 지난 검색 로그 삭제 (매일 새벽 cron) */
+export async function pruneLogs(env: Env): Promise<number> {
+  const r = await withDb(env, (sql) => sql`delete from plainsearch.search_logs where created_at < now() - interval '30 days'`);
+  return r?.count ?? 0;
+}
+
 /** 최근 24시간 인기 검색어 (5분 캐시) */
 export async function popularQueries(env: Env): Promise<string[]> {
   const key = "popular:v1";

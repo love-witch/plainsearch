@@ -42,6 +42,9 @@ npx wrangler deploy
 ## DB 분리 원칙
 - 플레인홉(ph)·프레이홉(pray)·accounts와 같은 Supabase DB를 쓰지만, 플레인서치는 `plainsearch` 스키마만 씁니다.
 - 다른 스키마를 참조하지 않습니다(외래 키 없음). DB 접근 코드는 `src/db.ts` 한 곳에만 있습니다.
+- 전용 DB 계정 `plainsearch_app`: plainsearch 스키마만 읽고 쓰고, ph·pray·accounts 테이블은 접근 불가.
+- 통합 로그인(accounts)은 `plainsearch.session_account / create_session / delete_session / join_service` 함수로만 씁니다.
+- 검색 로그는 30일 지나면 매일 새벽 자동 삭제(Worker cron).
 - 옮길 때: `pg_dump --schema=plainsearch` → 새 DB에 복원 → 새 Hyperdrive를 만들어 `wrangler.toml`의 id만 교체.
 
 ## 배포

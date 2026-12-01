@@ -6,6 +6,10 @@ compatibility_flags = ["nodejs_compat"]
 # 새 Cloudflare 계정 ID를 넣으세요 (플레인홉 계정과 분리)
 # account_id = "NEW_ACCOUNT_ID"
 
+# 매일 18:17 UTC = 한국 새벽 3:17, 30일 지난 검색 로그 삭제
+[triggers]
+crons = ["17 18 * * *"]
+
 [vars]
 # "true"면 Brave를 부르지 않고 가짜 결과로 화면만 확인
 MOCK_SEARCH = "false"
