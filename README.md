@@ -11,7 +11,7 @@ src/
   filter.ts      차단 도메인, 광고·AI 의심 점수, 섹션 분류
   mock.ts        MOCK_SEARCH=true 일 때 가짜 결과
   ui/            화면(메인·결과)과 스타일
-supabase/migrations/0001_init.sql   sites, submissions, crawl_queue, user_rules, search_logs
+supabase/migrations/   plainsearch 스키마 (sites, submissions, crawl_queue, user_rules, search_logs, popular_queries)
 test/            필터 테스트 (vitest)
 ```
 
@@ -38,3 +38,11 @@ npx wrangler deploy
 - 글 단위: 협찬·체험단·원고료·파트너스 표시, AI 상투 문구에 점수를 매겨 0.6 이상이면 숨김
 - 블로그·커뮤니티는 "개인경험" 섹션, 언론사는 "뉴스" 섹션
 - 지금은 검색 결과 요약문만 보고 판단함. 블로그 본문 끝의 협찬 표시까지 보려면 다음 단계에서 본문 확인을 추가
+
+## DB 분리 원칙
+- 플레인홉(ph)·프레이홉(pray)·accounts와 같은 Supabase DB를 쓰지만, 플레인서치는 `plainsearch` 스키마만 씁니다.
+- 다른 스키마를 참조하지 않습니다(외래 키 없음). DB 접근 코드는 `src/db.ts` 한 곳에만 있습니다.
+- 옮길 때: `pg_dump --schema=plainsearch` → 새 DB에 복원 → 새 Hyperdrive를 만들어 `wrangler.toml`의 id만 교체.
+
+## 배포
+GitHub `main`에 올리면 Cloudflare가 자동으로 배포합니다.

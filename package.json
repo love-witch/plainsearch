@@ -10,7 +10,8 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "hono": "^4.13.18"
+    "hono": "^4.13.18",
+    "postgres": "^4.2.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261110.1",

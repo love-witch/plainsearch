@@ -1,5 +1,7 @@
 export interface Env {
-  CACHE: KVNamespace;
+  CACHE?: KVNamespace;
+  /** Hyperdrive → Supabase Postgres (plainsearch 스키마만 사용) */
+  DB?: Hyperdrive;
   BRAVE_API_KEY?: string;
   MOCK_SEARCH?: string;
   CACHE_TTL_SECONDS?: string;

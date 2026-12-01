@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { runSearch } from "./search";
-import { logSearch, popularQueries } from "./supabase";
+import { logSearch, popularQueries } from "./db";
 import { getWeather } from "./weather";
 import { HomePage, ResultsPage } from "./ui/pages";
 import { SECTIONS, type Env, type Section } from "./types";

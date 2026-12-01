@@ -1,4 +1,5 @@
 import { braveSearch } from "./brave";
+import { checkBodies } from "./bodycheck";
 import { filterResults } from "./filter";
 import { mockResults } from "./mock";
 import { SECTIONS, type Env, type RawResult, type SearchResponse, type SearchResult, type Section } from "./types";
@@ -30,7 +31,12 @@ export async function runSearch(env: Env, rawQuery: string): Promise<SearchRespo
     }
   }
 
-  const { kept, hidden, hiddenItems } = filterResults(raw);
+  const first = filterResults(raw);
+  // 개인경험(블로그·커뮤니티) 글은 본문을 열어 광고 표시를 확인 (가짜 결과일 때는 생략)
+  const body = mock ? { kept: first.kept, hiddenItems: [] } : await checkBodies(env, first.kept);
+  const kept = body.kept;
+  const hiddenItems = [...first.hiddenItems, ...body.hiddenItems];
+  const hidden = first.hidden + body.hiddenItems.length;
   const sections: Partial<Record<Section, SearchResult[]>> = {};
   for (const s of SECTIONS) {
     const list = kept.filter((r) => r.section === s);

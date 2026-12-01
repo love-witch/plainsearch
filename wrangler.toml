@@ -11,11 +11,16 @@ compatibility_flags = ["nodejs_compat"]
 MOCK_SEARCH = "false"
 CACHE_TTL_SECONDS = "3600"
 
-# KV 캐시: npx wrangler kv namespace create plainsearch-cache 로 만든 뒤 주석을 풀고 id를 넣으세요.
-# 없어도 동작합니다(캐시만 꺼짐). Brave 키가 없으면 가짜 결과로 화면을 보여 줍니다.
-# [[kv_namespaces]]
-# binding = "CACHE"
-# id = "REPLACE_WITH_KV_ID"
+# KV 캐시: 검색 결과·본문 광고 판정·날씨·인기 검색어 (플레인서치 전용 namespace)
+[[kv_namespaces]]
+binding = "CACHE"
+id = "4cb58a002bad46ee943e178af79c7c7b"
+
+# DB: Supabase Postgres의 plainsearch 스키마 (ph·pray·accounts와 분리)
+# DB를 따로 옮기면 새 Hyperdrive를 만들고 이 id만 바꾸면 됩니다.
+[[hyperdrive]]
+binding = "DB"
+id = "e818cac132694140be89fd18b489bf88"
 
 # 비밀값은 파일에 쓰지 말고 아래 명령으로 등록:
 #   npx wrangler secret put BRAVE_API_KEY
