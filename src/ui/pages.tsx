@@ -126,9 +126,9 @@ export function HomePage(props: { loggedIn?: boolean } = {}) {
       <Top loggedIn={props.loggedIn} />
       <main>
         <h1>
-          찾고 싶은 것만,
+          광고 없이,
           <br />
-          <b>깨끗하게.</b>
+          <b>순수한 정보만.</b>
         </h1>
         <SearchBox autofocus />
         <p class="hint">상업적 광고·협찬·판매·AI 자동생성 글을 빼고 보여 드려요.</p>
