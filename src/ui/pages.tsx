@@ -355,18 +355,8 @@ function SiteFooter(props: { loggedIn?: boolean }) {
   return (
     <footer class="site-foot">
       <nav class="sf-row">
-        {props.loggedIn ? (
-          <form method="post" action="/logout" class="sf-inline">
-            <button type="submit">로그아웃</button>
-          </form>
-        ) : (
-          <a href="/login">로그인</a>
-        )}
         <a href="/about">검색 기준</a>
         <a href="/contact">고객센터</a>
-        <a href="/account-guide">통합 계정 안내</a>
-      </nav>
-      <nav class="sf-row">
         <a href="/privacy"><b>개인정보처리방침</b></a>
         <a href="/terms">이용약관</a>
         <button type="button" class="sf-biz-btn" aria-expanded="false" aria-controls="sf-biz">사업자 정보</button>

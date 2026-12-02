@@ -129,9 +129,9 @@ section.sec{margin:0 0 26px}
 .site-foot{position:relative;z-index:1;margin-top:auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));text-align:center;font-size:10.5px;line-height:1.5;color:var(--muted);opacity:.55}
 .site-foot:hover,.site-foot:focus-within{opacity:.85}
 .home .site-foot{background:transparent}
-.sf-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin:0 0 2px}
+.sf-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin:0;white-space:nowrap}
 .sf-row:last-of-type{margin-bottom:0}
-.sf-row>*+*::before{content:"";display:inline-block;width:1px;height:8px;background:currentColor;opacity:.35;margin:0 8px;vertical-align:middle}
+.sf-row>*+*::before{content:"";display:inline-block;width:1px;height:8px;background:currentColor;opacity:.35;margin:0 7px;vertical-align:middle}
 .sf-row a,.sf-inline button{color:var(--muted);text-decoration:none;font:inherit;background:none;border:0;padding:0;cursor:pointer}
 .sf-row a:hover,.sf-inline button:hover{text-decoration:underline}
 .sf-row b{font-weight:500}
