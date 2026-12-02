@@ -424,7 +424,7 @@ export function AboutPage(props: { loggedIn?: boolean }) {
 
 /** 고객센터 */
 export function ContactPage(props: { loggedIn?: boolean }) {
-  const email = BUSINESS.find(([k]) => k === "이메일")?.[1] ?? "";
+  const email = BUSINESS.find(([k]) => k === "고객문의")?.[1] ?? "";
   return (
     <Layout title="고객센터 - 플레인서치" bodyClass="results-page doc-page" loggedIn={props.loggedIn}>
       <Top loggedIn={props.loggedIn} />
@@ -432,8 +432,7 @@ export function ContactPage(props: { loggedIn?: boolean }) {
         <h1>고객센터</h1>
         <p>검색 결과 오류, 걸러져야 할 광고 글, 계정 문의 등은 아래 이메일로 보내 주세요.</p>
         <div class="contact-box">
-          <div><span>이메일</span><b>{email}</b></div>
-          <div><span>전화</span><b>070-4517-1199</b><em>자동응답 전용 · 문의는 이메일로</em></div>
+          <div><span>고객문의</span><b>{email}</b></div>
         </div>
         <h2>자주 묻는 질문</h2>
         <ul>

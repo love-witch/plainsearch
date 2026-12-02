@@ -46,13 +46,11 @@ export async function hubDoc(env: Env, doc: LegalDoc): Promise<string | null> {
   }
 }
 
-/** 사이트 아래 사업자 정보 (플레인홉 config/service.ts business 와 같은 값) */
+/** 사이트 아래 사업자 정보 (플레인홉 config/service.ts business 기준, 플레인서치는 통신판매업·전화 빼고 문의 메일은 자기 도메인) */
 export const BUSINESS: [string, string][] = [
   ["상호", "하이퍼리얼"],
   ["대표", "임화선"],
   ["사업자등록번호", "627-45-01222"],
-  ["통신판매업 신고", "제2026-경기송탄-0438호"],
   ["주소", "경기도 평택시 고덕로 190, 1637동 1503호"],
-  ["전화", "070-4517-1199 (자동응답)"],
-  ["이메일", "support@plainhop.com"],
+  ["고객문의", "support@plainsearch.co.kr"],
 ];
