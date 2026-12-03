@@ -267,7 +267,7 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .mu-cards::-webkit-scrollbar{display:none}
 .mu-card{flex:1 1 0;min-width:0;padding:11px 12px;border-radius:14px;background:color-mix(in srgb,var(--line) 40%,transparent);color:var(--fg)}
 .mu-card-row{display:flex;align-items:center;gap:8px;min-width:0}
-.mu-card.mu-lyr{flex:0 0 auto}
+.mu-card-row{min-height:36px}
 .mu-card-row img,.mu-avatar{flex:none;width:36px;height:36px;border-radius:10px;object-fit:cover}
 .mu-card-row img.mu-artist-pic{border-radius:50%}
 .mu-avatar{display:grid;place-items:center;background:var(--line);color:var(--muted);font-size:16px;border-radius:50%}

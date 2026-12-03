@@ -24,7 +24,10 @@ function same(a,b){a=norm(a);b=norm(b);return !!a&&!!b&&(a===b||a.indexOf(b)===0
 function byArtist(r,artist){var n=norm(artist);return !n||norm(r.artistName).indexOf(n)>=0||n.indexOf(norm(r.artistName))>=0}
 function find(list,title,artist){var m=list.filter(function(r){return same(r.trackName,title)});
 return m.filter(function(r){return byArtist(r,artist)})[0]||null}
-function song(title,artist){return it('entity=song&limit=15&term='+encodeURIComponent(title+' '+artist)).then(function(l){return find(l,title,artist)})}
+// 애플은 가수 이름을 영어로 적기도 해서(정승환 → Jung Seung Hwan), '노래+가수'로 찾은 결과에서는 제목만 맞아도 받는다
+function song(title,artist){return it('entity=song&limit=15&lang=ko_kr&term='+encodeURIComponent(title+' '+artist)).then(function(l){
+var r=find(l,title,artist)||l.filter(function(r){return same(r.trackName,title)})[0];if(r)return r;
+return it('entity=song&limit=25&lang=ko_kr&term='+encodeURIComponent(title)).then(function(l2){return find(l2,title,artist)})})}
 function tint(p){var im=p.querySelector('.mu-p-art');if(!im)return;var f=function(){try{var c=document.createElement('canvas');c.width=c.height=8;var x=c.getContext('2d');x.drawImage(im,0,0,8,8);var d=x.getImageData(0,0,8,8).data,r=0,g=0,b=0,n=0;for(var i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];n++}p.style.background='rgb('+(r/n*.55|0)+','+(g/n*.55|0)+','+(b/n*.55|0)+')'}catch(e){}};im.complete&&im.naturalWidth?f():im.addEventListener('load',f)}
 function playBtn(r,big){return '<button type="button" class="sg-play'+(big?' big':'')+'" data-src="'+esc(r.previewUrl)+'" aria-label="'+esc(r.trackName)+' 30초 미리 듣기">'+PLAY+'</button>'}
 function fillTop(box){var h=box.querySelector('.mu-head');if(!h)return Promise.resolve();
@@ -44,13 +47,13 @@ var a=row.querySelector('span.sg-art');if(a&&r.artworkUrl100)a.outerHTML='<img c
 if(!row.querySelector('.sg-play')&&r.previewUrl)row.insertAdjacentHTML('beforeend',playBtn(r))})}
 function fillArtist(box){var name=box.dataset.artist;if(!name)return;
 var top=box.querySelector('.ar-top');
-var pS=it('entity=song&attribute=artistTerm&limit=50&term='+encodeURIComponent(name)).then(function(l){return l.filter(function(r){return byArtist(r,name)})});
+var pS=it('entity=song&attribute=artistTerm&limit=50&lang=ko_kr&term='+encodeURIComponent(name)).then(function(l){return l.filter(function(r){return byArtist(r,name)})});
 pS.then(function(l){if(!top)return;var rows=top.querySelectorAll('.song');
 if(rows.length){rows.forEach(function(row){var r=find(l,row.dataset.t,name);if(!r)return;if(!row.querySelector('.sg-play')&&r.previewUrl)row.insertAdjacentHTML('beforeend',playBtn(r));
 var a=row.querySelector('span.sg-art');if(a&&r.artworkUrl100)a.outerHTML='<img class="sg-art" src="'+esc(art(r.artworkUrl100,100))+'" alt="">'});return}
 var seen={},pick=[];l.forEach(function(r){var k=norm(r.trackName);if(!k||seen[k]||pick.length>=5)return;seen[k]=1;pick.push(r)});if(!pick.length)return;
 top.innerHTML='<h3 class="ar-sub">대표곡</h3>'+pick.map(function(r,i){return '<article class="song"><span class="ar-rank">'+(i+1)+'</span><img class="sg-art" src="'+esc(art(r.artworkUrl100,100))+'" alt="" loading="lazy"><div class="sg-text"><a class="sg-title" href="'+esc(r.trackViewUrl)+'" rel="noopener noreferrer">'+esc(r.trackName)+'</a><div class="sg-sub">'+esc(albumName(r.collectionName))+(r.releaseDate?' · '+r.releaseDate.slice(0,4):'')+'</div></div>'+(r.previewUrl?playBtn(r):'')+'</article>'}).join('')});
-var al=box.querySelector('.ar-al');if(al&&!al.querySelector('a')){it('entity=album&attribute=artistTerm&limit=50&term='+encodeURIComponent(name)).then(function(l){
+var al=box.querySelector('.ar-al');if(al&&!al.querySelector('a')){it('entity=album&attribute=artistTerm&limit=50&lang=ko_kr&term='+encodeURIComponent(name)).then(function(l){
 var seen={},pick=l.filter(function(r){return byArtist(r,name)}).sort(function(a,b){return (b.releaseDate||'').localeCompare(a.releaseDate||'')}).filter(function(r){var k=norm(albumName(r.collectionName));if(!k||seen[k])return false;seen[k]=1;return true}).slice(0,12);
 if(!pick.length)return;al.innerHTML='<h3 class="ar-sub">발매 앨범</h3><div class="ar-albums">'+pick.map(function(r){return '<a href="'+esc(r.collectionViewUrl)+'" rel="noopener noreferrer"><img src="'+esc(art(r.artworkUrl100,200))+'" alt="" loading="lazy"><b>'+esc(albumName(r.collectionName))+'</b><em>'+(r.releaseDate?r.releaseDate.slice(0,4)+' · ':'')+albumKind(r.collectionName)+'</em></a>'}).join('')+'</div>'})}}
 document.querySelectorAll('.music:not(.artist)').forEach(function(box){var p=box.querySelector('.mu-player');if(p)tint(p);fillTop(box);box.querySelectorAll('.song[data-t]').forEach(fillRow)});
