@@ -24,9 +24,15 @@ function end(v){if(done)return;done=true;try{delete window[name]}catch(e){window
 window[name]=function(d){end(d&&d.results||[])};s.onerror=function(){once('itunes_jsonp','error');end(null)};setTimeout(function(){once('itunes_jsonp','timeout');end(null)},5000);
 s.src=url+'&callback='+name;document.head.appendChild(s)})}
 // 애플 검색: 먼저 보통 요청(fetch), 막히면 JSONP. 둘 다 안 되면 사이트 진단 기록에 남김
-function it(params){var url='https://itunes.apple.com/search?country=KR&media=music&'+params;
-return fetch(url).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(d){once('itunes_fetch','ok');return d.results||[]})
-.catch(function(e){once('itunes_fetch',e&&e.message||e);return jsonp(url).then(function(l){if(l)once('itunes_jsonp','ok');return l||[]})})}
+// 애플 검색: 여러 방법을 차례로 (보통 요청 → JSONP → 언어 설정 빼고), 결과가 나오는 첫 방법을 쓰고 기억
+var good=null;
+function via(kind,url){return kind==='f'?fetch(url).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(d){return d.results||[]}).catch(function(e){return null}):jsonp(url)}
+function it(params){var base='https://itunes.apple.com/search?country=KR&media=music&'+params;
+var tries=[['f',base],['j',base],['f',base.replace(/&lang=ko_kr/,'')],['j',base.replace(/&lang=ko_kr/,'')],['j',base.replace('country=KR','country=KR&lang=en_us').replace(/&lang=ko_kr/,'')]];
+if(good!==null)tries=[tries[good]].concat(tries);var log=[];
+function next(k){if(k>=tries.length){once('itunes_try',log.join(' '));return Promise.resolve([])}
+var t=tries[k];return via(t[0],t[1]).then(function(l){log.push(t[0]+k+':'+(l?l.length:'x'));if(l&&l.length){if(good===null){good=k;once('itunes_try',log.join(' '))}return l}return next(k+1)})}
+return next(0)}
 function same(a,b){a=norm(a);b=norm(b);return !!a&&!!b&&(a===b||a.indexOf(b)===0||b.indexOf(a)===0)}
 function byArtist(r,artist){var n=norm(artist);return !n||norm(r.artistName).indexOf(n)>=0||n.indexOf(norm(r.artistName))>=0}
 function find(list,title,artist){var m=list.filter(function(r){return same(r.trackName,title)});

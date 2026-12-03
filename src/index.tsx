@@ -223,7 +223,7 @@ app.get("/healthz", (c) => c.text("ok"));
 /** 브라우저 쪽 진단 (애플 검색이 되는지) — 결과만 한 줄 기록 */
 app.post("/api/cdiag", async (c) => {
   const k = c.req.query("k") ?? "";
-  if (!/^itunes_(fetch|jsonp|top)$/.test(k)) return c.body(null, 204);
+  if (!/^itunes_(fetch|jsonp|top|try)$/.test(k)) return c.body(null, 204);
   const v = (c.req.query("v") ?? "").slice(0, 200);
   const ua = (c.req.header("user-agent") ?? "").slice(0, 120);
   c.executionCtx.waitUntil(saveDiag(c.env, [{ source: `client_${k}`, ok: v === "ok", detail: `${v} · ${ua}` }]).catch(() => {}));
