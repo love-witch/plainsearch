@@ -257,11 +257,12 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .sg-play.big{width:52px;height:52px;background:#fff;border:0;color:#1b1d29}
 .sg-play.big svg{width:22px;height:22px}
 .mu-label{font-size:13px;color:var(--muted);margin-bottom:8px}
-.mu-where{margin-top:10px;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--line) 40%,transparent)}
-.mu-svc{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.mu-where{margin-top:8px;padding:0 2px}
+.mu-where-label{flex:none;font-size:12.5px;color:var(--muted)}
+.mu-svc{display:flex;align-items:center;gap:12px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
 .mu-svc::-webkit-scrollbar{display:none}
-.mu-svc a{display:inline-flex;align-items:center;gap:6px;font-size:14.5px;color:var(--fg)}
-.mu-svc i{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-style:normal;font-size:11px;font-weight:600}
+.mu-svc a{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--fg)}
+.mu-svc i{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-style:normal;font-size:9px;font-weight:600}
 .mu-cards{display:flex;gap:8px;margin:10px 0 6px;overflow-x:auto;scrollbar-width:none}
 .mu-cards::-webkit-scrollbar{display:none}
 .mu-card{flex:none;width:170px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--line) 40%,transparent);color:var(--fg)}

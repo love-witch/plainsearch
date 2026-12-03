@@ -204,8 +204,8 @@ function MusicBlock(props: { songs: Song[] }) {
         </div>
       ) : null}
       <div class="mu-where">
-        <div class="mu-label">들을 수 있는 곳</div>
         <div class="mu-svc">
+          <span class="mu-where-label">듣기</span>
           {musicLinks(top).map((l) => (
             <a href={l.href} rel="noopener noreferrer">
               <i style={`background:${SERVICE_COLOR[l.label] ?? "#888"}`}>{l.label.slice(0, 1)}</i>
