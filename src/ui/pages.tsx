@@ -107,7 +107,7 @@ function SearchBox(props: { q?: string; section?: string; autofocus?: boolean })
           name="q"
           type="search"
           value={props.q ?? ""}
-          placeholder="광고 없이, 사람이 쓴 정보만"
+          placeholder="광고 없이, 순수한 정보만"
           autocomplete="off"
           enterkeyhint="search"
           aria-label="검색어"
@@ -132,7 +132,7 @@ export function HomePage(props: { loggedIn?: boolean } = {}) {
           <b>깨끗하게.</b>
         </h1>
         <SearchBox autofocus />
-        <p class="hint">광고 없이, 순수한 정보만.</p>
+        <p class="hint">상업적 광고·협찬·판매·AI 자동생성 글을 빼고 보여 드려요.</p>
       </main>
       <div class="bg" aria-hidden="true">
         <div class="blobs">
