@@ -12,6 +12,13 @@ export interface Song {
   art?: string;
   preview?: string;
   appleUrl?: string;
+  /** 발매일 2024.11.03. */
+  date?: string;
+  genre?: string;
+  /** 싱글/EP · 정규 */
+  albumKind?: string;
+  albumUrl?: string;
+  artistUrl?: string;
 }
 
 interface ITunesItem {
@@ -22,6 +29,10 @@ interface ITunesItem {
   artworkUrl100?: string;
   previewUrl?: string;
   trackViewUrl?: string;
+  collectionViewUrl?: string;
+  artistViewUrl?: string;
+  primaryGenreName?: string;
+  trackCount?: number;
 }
 
 const clean = (s: string) => s.replace(/\s+/g, "").replace(/[()\[\]'"’`.,!?·\-]/g, "").toLowerCase();
@@ -43,7 +54,7 @@ export function isMusicQuery(query: string, songs: Song[]): boolean {
 }
 
 export async function searchMusic(env: Env, query: string): Promise<Song[]> {
-  const key = `music:v2:${query.toLowerCase()}`;
+  const key = `music:v3:${query.toLowerCase()}`; // v3: 발매일·장르·앨범 종류
   try {
     const hit = env.CACHE ? await env.CACHE.get<Song[]>(key, "json") : null;
     if (hit) return hit;
@@ -62,11 +73,16 @@ export async function searchMusic(env: Env, query: string): Promise<Song[]> {
     songs.push({
       title: i.trackName,
       artist: i.artistName,
-      album: i.collectionName ?? "",
+      album: (i.collectionName ?? "").replace(/\s*-\s*(Single|EP)$/i, ""),
       year: i.releaseDate?.slice(0, 4),
       art: i.artworkUrl100?.replace(/100x100bb/, "200x200bb"),
       preview: i.previewUrl,
       appleUrl: i.trackViewUrl,
+      date: i.releaseDate ? `${i.releaseDate.slice(0, 10).replace(/-/g, ".")}.` : undefined,
+      genre: i.primaryGenreName,
+      albumKind: /- (Single|EP)$/i.test(i.collectionName ?? "") || (i.trackCount ?? 99) <= 4 ? "싱글/EP" : "정규",
+      albumUrl: i.collectionViewUrl,
+      artistUrl: i.artistViewUrl,
     });
   }
   // 후보를 그대로 기억해 두고, 보여 줄지는 웹 결과와 함께 판단 (pickSongs)

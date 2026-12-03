@@ -242,4 +242,33 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .sg-play.on svg{margin-left:0}
 .sg-play.on path{d:path("M7 5h4v14H7zM13 5h4v14h-4z")}
 .fav img.avatar{width:100%;height:100%;border-radius:50%;object-fit:cover}
+/* 음악: 대표곡 큰 카드 (네이버처럼) */
+.mu-head{display:flex;align-items:center;gap:12px;margin:4px 0 12px}
+.mu-head-text{flex:1;min-width:0}
+.mu-title{font-size:calc(var(--fs) + 8px);font-weight:500;letter-spacing:-.02em;line-height:1.3}
+.mu-meta{font-size:14px;color:var(--muted);margin-top:2px}
+.mu-head-art{flex:none;width:64px;height:64px;border-radius:10px;object-fit:cover}
+.mu-player{display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px;background:#4a3b2a;color:#fff}
+.mu-p-art{flex:none;width:72px;height:72px;border-radius:8px;object-fit:cover}
+.mu-p-text{flex:1;min-width:0}
+.mu-p-title{font-size:calc(var(--fs) + 1px);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mu-p-artist{font-size:13.5px;opacity:.8}
+.mu-p-badge{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.35);font-size:12px}
+.sg-play.big{width:52px;height:52px;background:#fff;border:0;color:#1b1d29}
+.sg-play.big svg{width:22px;height:22px}
+.mu-label{font-size:13px;color:var(--muted);margin-bottom:8px}
+.mu-where{margin-top:10px;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--line) 40%,transparent)}
+.mu-svc{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.mu-svc::-webkit-scrollbar{display:none}
+.mu-svc a{display:inline-flex;align-items:center;gap:6px;font-size:14.5px;color:var(--fg)}
+.mu-svc i{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-style:normal;font-size:11px;font-weight:600}
+.mu-cards{display:flex;gap:8px;margin:10px 0 6px;overflow-x:auto;scrollbar-width:none}
+.mu-cards::-webkit-scrollbar{display:none}
+.mu-card{flex:none;width:170px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--line) 40%,transparent);color:var(--fg)}
+.mu-card-row{display:flex;align-items:center;gap:10px;min-width:0}
+.mu-card-row img,.mu-avatar{flex:none;width:44px;height:44px;border-radius:10px;object-fit:cover}
+.mu-avatar{display:grid;place-items:center;background:var(--line);color:var(--muted);font-size:16px;border-radius:50%}
+.mu-card-row span:last-child{min-width:0;display:flex;flex-direction:column}
+.mu-card-row b{font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mu-card-row em{font-style:normal;font-size:12.5px;color:var(--muted)}
 `;

@@ -175,17 +175,73 @@ function Pager(props: { q: string; section: string; page: number; more: boolean 
   );
 }
 
-/** 음악 묶음: 표지·곡·가수·앨범 + 30초 미리 듣기, 듣기 사이트, 가사(벅스로 연결) */
+const SERVICE_COLOR: Record<string, string> = { 멜론: "#00CD3C", 지니: "#00A9FF", 벅스: "#FF3D6B", 스포티파이: "#1DB954", 애플뮤직: "#FA2D48" };
+
+/** 음악 묶음 (네이버처럼): 대표곡 큰 카드 + 미리 듣기 바 + 들을 수 있는 곳 + 아티스트·수록앨범, 나머지 곡은 작게 */
 function MusicBlock(props: { songs: Song[] }) {
+  const [top, ...rest] = props.songs;
   return (
     <section class="sec music">
       <h2>음악</h2>
-      {props.songs.map((s) => (
+      <div class="mu-head">
+        <div class="mu-head-text">
+          <div class="mu-title">{top.title}</div>
+          <div class="mu-meta">{["노래", top.artist, top.date].filter(Boolean).join(" · ")}</div>
+        </div>
+        {top.art ? <img class="mu-head-art" src={top.art} alt="" referrerpolicy="no-referrer" onerror="this.remove()" /> : null}
+      </div>
+      {top.preview ? (
+        <div class="mu-player" data-art={top.art ?? ""}>
+          {top.art ? <img class="mu-p-art" src={top.art} alt="" crossorigin="anonymous" referrerpolicy="no-referrer" /> : null}
+          <div class="mu-p-text">
+            <div class="mu-p-title">{top.title}</div>
+            <div class="mu-p-artist">{top.artist}</div>
+            <span class="mu-p-badge">미리 듣기</span>
+          </div>
+          <button type="button" class="sg-play big" data-src={top.preview} aria-label={`${top.title} 30초 미리 듣기`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          </button>
+        </div>
+      ) : null}
+      <div class="mu-where">
+        <div class="mu-label">들을 수 있는 곳</div>
+        <div class="mu-svc">
+          {musicLinks(top).map((l) => (
+            <a href={l.href} rel="noopener noreferrer">
+              <i style={`background:${SERVICE_COLOR[l.label] ?? "#888"}`}>{l.label.slice(0, 1)}</i>
+              {l.label}
+            </a>
+          ))}
+        </div>
+      </div>
+      <div class="mu-cards">
+        <a class="mu-card" href={top.artistUrl ?? `https://www.melon.com/search/artist/index.htm?q=${encodeURIComponent(top.artist)}`} rel="noopener noreferrer">
+          <div class="mu-label">아티스트</div>
+          <div class="mu-card-row">
+            <span class="mu-avatar">{top.artist.slice(0, 1)}</span>
+            <span><b>{top.artist}</b>{top.genre ? <em>{top.genre}</em> : null}</span>
+          </div>
+        </a>
+        {top.album ? (
+          <a class="mu-card" href={top.albumUrl ?? `https://www.melon.com/search/album/index.htm?q=${encodeURIComponent(`${top.album} ${top.artist}`)}`} rel="noopener noreferrer">
+            <div class="mu-label">수록앨범</div>
+            <div class="mu-card-row">
+              {top.art ? <img src={top.art} alt="" referrerpolicy="no-referrer" onerror="this.remove()" /> : <span class="mu-avatar">♪</span>}
+              <span><b>{top.album}</b>{top.albumKind ? <em>{top.albumKind}</em> : null}</span>
+            </div>
+          </a>
+        ) : null}
+        <a class="mu-card" href={lyricsLink(top)} rel="noopener noreferrer">
+          <div class="mu-label">가사</div>
+          <div class="mu-card-row"><span class="mu-avatar">가</span><span><b>가사 보기</b><em>벅스에서 열려요</em></span></div>
+        </a>
+      </div>
+      {rest.map((s) => (
         <article class="song">
           {s.art ? <img class="sg-art" src={s.art} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /> : <span class="sg-art" />}
           <div class="sg-text">
             <div class="sg-title">{s.title}</div>
-            <div class="sg-sub">{s.artist}{s.album ? ` · ${s.album}` : ""}{s.year ? ` · ${s.year}` : ""}</div>
+            <div class="sg-sub">{s.artist}{s.album ? ` · ${s.album}` : ""}{s.date ? ` · ${s.date.slice(0, 4)}` : ""}</div>
             <div class="sg-links">
               <a class="sg-lyrics" href={lyricsLink(s)} rel="noopener noreferrer">가사</a>
               {musicLinks(s).map((l) => (
@@ -200,7 +256,8 @@ function MusicBlock(props: { songs: Song[] }) {
           ) : null}
         </article>
       ))}
-      <script>{raw(`(function(){var a=null,cur=null;document.querySelectorAll('.sg-play').forEach(function(b){b.addEventListener('click',function(){if(cur===b){a.pause();b.classList.remove('on');cur=null;return}if(a){a.pause();cur&&cur.classList.remove('on')}a=new Audio(b.dataset.src);a.play().catch(function(){});b.classList.add('on');cur=b;a.onended=function(){b.classList.remove('on');cur=null}})})})();`)}</script>
+      <script>{raw(`(function(){var a=null,cur=null;document.querySelectorAll('.sg-play').forEach(function(b){b.addEventListener('click',function(){if(cur===b){a.pause();b.classList.remove('on');cur=null;return}if(a){a.pause();cur&&cur.classList.remove('on')}a=new Audio(b.dataset.src);a.play().catch(function(){});b.classList.add('on');cur=b;a.onended=function(){b.classList.remove('on');cur=null}})});
+var p=document.querySelector('.mu-player'),im=p&&p.querySelector('.mu-p-art');if(im){var f=function(){try{var c=document.createElement('canvas');c.width=c.height=8;var x=c.getContext('2d');x.drawImage(im,0,0,8,8);var d=x.getImageData(0,0,8,8).data,r=0,g=0,bl=0,n=0;for(var i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];bl+=d[i+2];n++}r=r/n*.55|0;g=g/n*.55|0;bl=bl/n*.55|0;p.style.background='rgb('+r+','+g+','+bl+')'}catch(e){}};im.complete?f():im.addEventListener('load',f)}})();`)}</script>
     </section>
   );
 }
