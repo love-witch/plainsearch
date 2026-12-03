@@ -89,3 +89,13 @@ export function breadcrumb(url: string): string {
     return url;
   }
 }
+
+/** 누구나 아는 큰 사이트: 주소 줄을 굳이 보여 주지 않음 */
+const WELL_KNOWN = [
+  "naver.com", "daum.net", "kakao.com", "google.com", "youtube.com", "wikipedia.org", "namu.wiki",
+  "tistory.com", "apple.com", "microsoft.com", "go.kr", "korea.kr",
+];
+export function isWellKnown(hostname: string): boolean {
+  const h = hostname.toLowerCase();
+  return WELL_KNOWN.some((d) => h === d || h.endsWith("." + d));
+}

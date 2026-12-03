@@ -4,7 +4,7 @@ import { CSS } from "./styles";
 import { SECTIONS, SECTION_LABELS, type SearchResponse, type Section } from "../types";
 import type { Weather } from "../weather";
 import { BUSINESS } from "../legal";
-import { breadcrumb, cleanTitle, decodeEntities, relativeAge, splitHighlight } from "../format";
+import { breadcrumb, cleanTitle, decodeEntities, isWellKnown, relativeAge, splitHighlight } from "../format";
 
 /** 통합 계정 창구 (약관·개인정보처리방침·탈퇴) */
 const HUB = "https://plainhop.com";
@@ -224,10 +224,14 @@ export function ResultsPage(props: {
                   </span>
                   <span class="who">
                     <span class="site">{r.siteName ?? r.hostname}</span>
-                    <span class="crumb">
-                      {breadcrumb(r.url)}
-                      {r.age ? <span class="age"> · {relativeAge(r.age)}</span> : null}
-                    </span>
+                    {isWellKnown(r.hostname) ? (
+                      r.age ? <span class="crumb">{relativeAge(r.age)}</span> : null
+                    ) : (
+                      <span class="crumb">
+                        {breadcrumb(r.url)}
+                        {r.age ? <span class="age"> · {relativeAge(r.age)}</span> : null}
+                      </span>
+                    )}
                   </span>
                 </a>
                 <div class="item-body">
