@@ -40,6 +40,8 @@ export interface RawResult {
   source: "web" | "news";
   /** 블로그 본문에서 뽑은 사진 (최대 4장) */
   images?: string[];
+  /** 블로그 이름·작성자·프로필 사진 (본문 확인 때 뽑음) */
+  blog?: import("./bodycheck").BlogMeta;
   /** 나무위키·위키백과: 핵심 정보·목차·대표 그림 */
   wiki?: import("./wiki").WikiCard;
 }

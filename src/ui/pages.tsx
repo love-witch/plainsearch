@@ -289,12 +289,21 @@ export function ResultsPage(props: {
               <article class="item">
                 <a class="item-head" href={r.url} rel="noopener noreferrer" tabindex={-1}>
                   <span class="fav">
-                    <b aria-hidden="true">{(r.siteName ?? r.hostname.replace(/^www\./, "")).slice(0, 1).toUpperCase()}</b>
-                    <img src={favicon(r.hostname)} alt="" loading="lazy" onerror="this.remove()" />
+                    <b aria-hidden="true">{(r.blog?.name ?? r.siteName ?? r.hostname.replace(/^www\./, "")).slice(0, 1).toUpperCase()}</b>
+                    {r.blog?.avatar ? (
+                      <img class="avatar" src={r.blog.avatar} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />
+                    ) : (
+                      <img src={favicon(r.hostname)} alt="" loading="lazy" onerror="this.remove()" />
+                    )}
                   </span>
                   <span class="who">
-                    <span class="site">{r.siteName ?? r.hostname}</span>
-                    {isWellKnown(r.hostname) ? (
+                    <span class="site">{r.blog?.name ?? r.siteName ?? r.hostname}</span>
+                    {r.blog ? (
+                      <span class="crumb">
+                        <span class="addr">{[r.siteName ?? r.hostname, r.blog.author].filter(Boolean).join(" · ")}</span>
+                        {r.age ? <span class="age">· {relativeAge(r.age)}</span> : null}
+                      </span>
+                    ) : isWellKnown(r.hostname) ? (
                       r.age ? <span class="crumb">{relativeAge(r.age)}</span> : null
                     ) : (
                       <span class="crumb">

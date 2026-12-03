@@ -241,4 +241,5 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .sg-play.on{background:var(--g-chip);border-color:transparent;color:#1b1d29}
 .sg-play.on svg{margin-left:0}
 .sg-play.on path{d:path("M7 5h4v14H7zM13 5h4v14h-4z")}
+.fav img.avatar{width:100%;height:100%;border-radius:50%;object-fit:cover}
 `;

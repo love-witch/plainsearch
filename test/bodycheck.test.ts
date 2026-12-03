@@ -37,3 +37,23 @@ describe("블로그 사진 뽑기", () => {
     ]);
   });
 });
+
+import { extractBlogMeta, isBusinessBlog } from "../src/bodycheck";
+describe("블로그 이름·작성자", () => {
+  it("네이버 블로그", () => {
+    const html = `<meta property="og:site_name" content="네이버 블로그"><meta property="naver:blog:nickname" content="구두쟁이">
+      <meta property="naver:blog:profile_image" content="https://blogpfthumb-phinf.pstatic.net/a.jpg"><script>var x={"blogName":"구두 이야기"}</script>`;
+    expect(extractBlogMeta(html)).toEqual({ name: "구두 이야기", author: "구두쟁이", avatar: "https://blogpfthumb-phinf.pstatic.net/a.jpg" });
+  });
+  it("티스토리", () => {
+    const html = `<meta property="og:site_name" content="여행 기록장"><meta name="by" content="민지">`;
+    expect(extractBlogMeta(html)).toEqual({ name: "여행 기록장", author: "민지", avatar: undefined });
+  });
+  it("업체 블로그는 광고 점수 올림", () => {
+    expect(isBusinessBlog({ name: "버윅 코리아 공식 블로그" })).toBe(true);
+    expect(isBusinessBlog({ name: "구두 이야기", author: "구두쟁이" })).toBe(false);
+    const body = `<p>${"좋아요 ".repeat(50)}</p><p>최저가로 만나보세요</p>`;
+    expect(judgeBody(body).ad).toBe(false);
+    expect(judgeBody(body, 0.5).ad).toBe(true);
+  });
+});

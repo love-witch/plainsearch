@@ -45,6 +45,59 @@ export interface Verdict {
   reason: string;
   /** 본문 사진 (네이버처럼 결과 아래에 여러 장) */
   images?: string[];
+  /** 블로그 이름·작성자·프로필 사진 */
+  blog?: BlogMeta;
+}
+
+export interface BlogMeta {
+  name?: string;
+  author?: string;
+  avatar?: string;
+}
+
+const pick = (html: string, res: RegExp[], max = 40): string | undefined => {
+  for (const re of res) {
+    const m = html.match(re)?.[1];
+    if (m) {
+      const v = m.replace(/\\u([0-9a-f]{4})/gi, (_x, h) => String.fromCharCode(parseInt(h, 16))).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+      if (v && v.length <= max) return v;
+    }
+  }
+  return undefined;
+};
+const meta = (name: string) => [
+  new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']+)["']`, "i"),
+  new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${name}["']`, "i"),
+];
+
+/** 블로그 본문 HTML 에서 블로그 이름·작성자·프로필 사진 (네이버 블로그·티스토리·그 밖) */
+export function extractBlogMeta(html: string): BlogMeta {
+  const name = pick(html, [
+    ...meta("naver:blog:title"),
+    /"blogName"\s*:\s*"([^"]{1,40})"/,
+    /class=["'][^"']*blog_name[^"']*["'][^>]*>\s*([^<]{1,40})</,
+    ...meta("og:site_name"),
+  ]);
+  const author = pick(html, [
+    ...meta("naver:blog:nickname"),
+    /"nickName"\s*:\s*"([^"]{1,40})"/,
+    ...meta("by"),
+    ...meta("article:author"),
+    ...meta("author"),
+  ]);
+  const avatar = pick(html, [...meta("naver:blog:profile_image"), /"profileImage(?:Url)?"\s*:\s*"(https?:[^"]{1,200})"/], 300);
+  const generic = /^(네이버 ?블로그|naver blog|티스토리|tistory|브런치|brunch)$/i;
+  return {
+    name: name && !generic.test(name) ? name : undefined,
+    author: author && author !== name ? author : undefined,
+    avatar: avatar && /^https:/.test(avatar) && avatar.length < 300 ? avatar : undefined,
+  };
+}
+
+/** 업체가 운영하는 블로그 같은 이름 (공식·스토어·샵 …) */
+const BUSINESS_BLOG = /공식|official|코리아|korea|스토어|store|샵|shop|몰\b|mall|컴퍼니|company|주식회사|\(주\)|브랜드|brand|대리점|본사|도매|쇼핑/i;
+export function isBusinessBlog(b?: BlogMeta): boolean {
+  return !!b && BUSINESS_BLOG.test(`${b.name ?? ""} ${b.author ?? ""}`);
 }
 
 /** 블로그·카페 사진 서버 (아이콘·스티커·프로필 사진은 제외) */
@@ -79,14 +132,15 @@ export function extractImages(html: string, baseUrl: string): string[] {
 }
 
 /** 본문 HTML로 광고 여부 판정 */
-export function judgeBody(html: string): Verdict {
+export function judgeBody(html: string, boost = 0): Verdict {
   const platform = html.match(PLATFORM_RE);
   if (platform) return { ad: true, reason: `본문에 체험단·제휴 링크 (${platform[0]})` };
   const text = htmlToText(html);
   // 광고 표시는 대개 글 끝에 있으므로 끝 3000자 + 앞 1500자를 본다
   const sample = text.length > 4500 ? text.slice(0, 1500) + " " + text.slice(-3000) : text;
-  const score = adScore({ title: "", description: sample });
-  if (score >= HIDE_THRESHOLD) return { ad: true, reason: `본문 광고·협찬 표시 (점수 ${score})` };
+  const score = Math.min(1, adScore({ title: "", description: sample }) + boost);
+  if (score >= HIDE_THRESHOLD)
+    return { ad: true, reason: boost ? `업체 블로그 + 광고 신호 (점수 ${score})` : `본문 광고·협찬 표시 (점수 ${score})` };
   return { ad: false, reason: "" };
 }
 
@@ -102,7 +156,10 @@ async function fetchVerdict(url: string): Promise<Verdict | null> {
     });
     if (!res.ok || !(res.headers.get("content-type") ?? "").includes("html")) return null;
     const html = (await res.text()).slice(0, MAX_HTML);
-    const v = judgeBody(html);
+    const blog = extractBlogMeta(html);
+    // 업체 블로그(공식·스토어·샵 …)는 광고 점수를 0.5 올림 — 다른 신호가 조금만 있어도 거름
+    const v = judgeBody(html, isBusinessBlog(blog) ? 0.5 : 0);
+    if (blog.name || blog.author || blog.avatar) v.blog = blog;
     if (!v.ad) v.images = extractImages(html, res.url || url);
     return v;
   } catch {
@@ -121,7 +178,7 @@ export async function checkBodies(
   // 0.7초 안에 확인된 것만 이번 화면에 쓰고, 나머지는 뒤에서 확인해 기억 (다음 검색부터 적용)
   await withinBudget(
     targets.map(async (r) => {
-      const key = `body:v2:${r.url}`; // v2: 사진 포함
+      const key = `body:v3:${r.url}`; // v3: 블로그 이름·작성자
       let v: Verdict | null = null;
       try {
         v = env.CACHE ? await env.CACHE.get<Verdict>(key, "json") : null;
@@ -144,7 +201,7 @@ export async function checkBodies(
   for (const r of items) {
     const v = verdicts.get(r.url);
     if (v?.ad) hiddenItems.push({ title: r.title, url: r.url, reason: v.reason });
-    else kept.push(v?.images?.length ? { ...r, images: v.images } : r);
+    else kept.push(v ? { ...r, ...(v.images?.length ? { images: v.images } : {}), ...(v.blog ? { blog: v.blog } : {}) } : r);
   }
   return { kept, hiddenItems };
 }
