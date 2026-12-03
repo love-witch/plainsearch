@@ -176,7 +176,8 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 /* 검색어 굵게 · 더 찾아보기 */
 .item h3 .hl{font-weight:600}
 .item p .hl{font-weight:600;color:var(--fg)}
-.item p{-webkit-line-clamp:3}
+.item p{-webkit-line-clamp:4}
+.item h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta a{color:var(--muted);text-decoration:none}
 .meta a:hover{text-decoration:underline}
 .more-q{margin:28px 0 8px}
