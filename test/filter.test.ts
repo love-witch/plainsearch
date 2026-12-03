@@ -70,3 +70,10 @@ describe("helpers", () => {
   it("hostnameOf는 www를 뗀다", () => expect(hostnameOf("https://www.A.com/x")).toBe("a.com"));
   it("stripTags", () => expect(stripTags("<strong>A</strong> &amp; B")).toBe("A & B"));
 });
+
+import { filterResults as fr2 } from "../src/filter";
+describe("악보 판매 사이트", () => {
+  const raw = [{ url: "https://www.akbobada.com/musicDetail.html?musicID=1", title: "이 바보야 악보", description: "정승환 이 바보야 악보" }] as any;
+  it("노래 제목 검색에서는 거름", () => expect(fr2(raw, [], "이 바보야").kept.length).toBe(0));
+  it("'악보' 검색에서는 보여 줌", () => expect(fr2(raw, [], "이 바보야 악보").kept.length).toBe(1));
+});

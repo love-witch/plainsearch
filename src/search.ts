@@ -55,7 +55,7 @@ export async function runSearch(env: Env, rawQuery: string, page = 1, bg?: Backg
   }
   const raw = got.results;
 
-  const first = filterResults(raw);
+  const first = filterResults(raw, [], query);
   // 개인경험(블로그·커뮤니티) 글은 본문을 열어 광고 표시를 확인 (가짜 결과일 때는 생략)
   const body = mock ? { kept: first.kept, hiddenItems: [] } : await checkBodies(env, first.kept, bg);
   const kept = body.kept;

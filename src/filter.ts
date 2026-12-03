@@ -152,8 +152,22 @@ export interface FilterOutcome {
   hiddenItems: HiddenItem[];
 }
 
+/**
+ * 판매 사이트지만 그 물건을 찾는 검색에서는 보여 줄 곳 (그 밖의 검색에서는 거름).
+ * 예: 악보바다는 악보 판매 사이트 — '악보'를 찾을 때만, 노래 제목만 찾을 때는 아님.
+ */
+const QUERY_GATED: [string[], RegExp, string][] = [
+  [["akbobada.com", "mapianist.com", "musicscore.co.kr", "sheetmusicplus.com", "musicnotes.com"], /악보|sheet|score|코드|타브|tab/i, "악보 판매 사이트 ('악보' 검색에서만 보여 줌)"],
+];
+export function gatedReason(url: string, query: string): string | null {
+  const host = hostnameOf(url);
+  if (!host) return null;
+  for (const [hosts, need, why] of QUERY_GATED) if (matchesHost(host, hosts) && !need.test(query)) return why;
+  return null;
+}
+
 /** 차단 → 점수 → 분류 → 같은 URL 중복 제거 */
-export function filterResults(raw: RawResult[], extraBlocked: string[] = []): FilterOutcome {
+export function filterResults(raw: RawResult[], extraBlocked: string[] = [], query = ""): FilterOutcome {
   const seen = new Set<string>();
   const kept: SearchResult[] = [];
   const hiddenItems: HiddenItem[] = [];
@@ -165,6 +179,12 @@ export function filterResults(raw: RawResult[], extraBlocked: string[] = []): Fi
     if (isBlocked(r.url, extraBlocked)) {
       hidden++;
       hiddenItems.push({ title: r.title, url: r.url, reason: "쇼핑 판매 사이트" });
+      continue;
+    }
+    const gated = gatedReason(r.url, query);
+    if (gated) {
+      hidden++;
+      hiddenItems.push({ title: r.title, url: r.url, reason: gated });
       continue;
     }
     const host = hostnameOf(r.url);
