@@ -131,6 +131,7 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .thumb{flex:none;width:130px;height:98px;margin-top:3px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--line)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 @media (max-width:640px){.thumb{width:98px;height:98px}}
+.thumb.sm{width:76px;height:76px}
 .strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 22px}
 .strip::-webkit-scrollbar{display:none}
 .strip a{flex:none;width:150px;height:100px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--line)}

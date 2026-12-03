@@ -54,3 +54,23 @@ describe("썸네일 거르기", () => {
     expect(cleanTitle("재혼 황후 - 위키백과, 우리 모두의 백과사전", "위키백과")).toBe("재혼 황후");
   });
 });
+
+import { shopScore, filterResults } from "../src/filter";
+import { looksOfficial } from "../src/search";
+describe("쇼핑 거르기·공식 사이트", () => {
+  it("상품 페이지는 거름", () => {
+    expect(shopScore({ title: "삼양라면120g x 20", description: "대한민국 최초 라면인 삼양라면! 깔끔한 감칠맛이 일품입니다." })).toBeGreaterThanOrEqual(0.6);
+    expect(shopScore({ title: "삼양라면 (120G*5)", description: "상품 고시 정보: 상품품목코드: 가공식품 · 상품판매코드: 8801073102545" })).toBeGreaterThanOrEqual(0.6);
+    expect(shopScore({ title: "삼양라면", description: "삼양라면은 대한민국의 식료품 회사인 삼양식품에서 제조 중인 라면이다." })).toBeLessThan(0.6);
+    const out = filterResults([
+      { title: "x", url: "https://www.costco.co.kr/Foods/p/123", description: "", source: "web" },
+      { title: "y", url: "https://lottemartzetta.com/products/OS8801073102545/details", description: "", source: "web" },
+    ]);
+    expect(out.kept.length).toBe(0);
+  });
+  it("공식 사이트 첫 화면", () => {
+    const r = { section: "website", url: "https://mdev.samyangfoods.com/", hostname: "mdev.samyangfoods.com", title: "삼양식품", siteName: "삼양식품" } as any;
+    expect(looksOfficial(r, "삼양라면")).toBe(true);
+    expect(looksOfficial({ ...r, url: "https://x.com/a/b/c" }, "삼양라면")).toBe(false);
+  });
+});

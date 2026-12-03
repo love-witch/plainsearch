@@ -4,6 +4,24 @@ import { filterResults } from "./filter";
 import { mockResults } from "./mock";
 import { SECTIONS, type Env, type RawResult, type SearchResponse, type SearchResult, type Section } from "./types";
 
+/**
+ * 공식 사이트 같으면 true: 사이트 첫 화면(주소 경로가 거의 없음)이고,
+ * 제목·사이트 이름이 검색어와 두 글자 이상 겹침 (예: '삼양라면' → '삼양식품' 첫 화면)
+ */
+export function looksOfficial(r: SearchResult, query: string): boolean {
+  if (r.section !== "website" || r.wiki) return false;
+  let path = "/";
+  try {
+    path = new URL(r.url).pathname.replace(/\/(index|main|home)\.(html?|php|jsp|asp)$/i, "/");
+  } catch {}
+  const depth = path.split("/").filter(Boolean).length;
+  if (depth > 1 || /^(?:namu\.wiki|.*wikipedia\.org)$/.test(r.hostname)) return false;
+  const q = query.replace(/\s+/g, "").toLowerCase();
+  const name = `${r.title} ${r.siteName ?? ""}`.replace(/\s+/g, "").toLowerCase();
+  for (let i = 0; i + 2 <= q.length; i++) if (name.includes(q.slice(i, i + 2))) return true;
+  return false;
+}
+
 export function normalizeQuery(q: string): string {
   return q.normalize("NFC").replace(/\s+/g, " ").trim().slice(0, 200);
 }
@@ -44,7 +62,9 @@ export async function runSearch(env: Env, rawQuery: string, page = 1): Promise<S
   const hidden = first.hidden + body.hiddenItems.length;
   const sections: Partial<Record<Section, SearchResult[]>> = {};
   for (const s of SECTIONS) {
-    const list = kept.filter((r) => r.section === s);
+    let list = kept.filter((r) => r.section === s);
+    // 웹사이트는 공식 사이트(첫 화면)를 맨 위로
+    if (s === "website") list = [...list.filter((r) => looksOfficial(r, query)), ...list.filter((r) => !looksOfficial(r, query))];
     if (list.length) sections[s] = list;
   }
   return { query, sections, hidden, hiddenItems, rawCount: raw.length, cached, page, more: got.more && page < MAX_PAGE };

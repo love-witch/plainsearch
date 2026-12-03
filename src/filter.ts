@@ -7,6 +7,10 @@ const BLOCKED_HOSTS = [
   "coupang.com", "gmarket.co.kr", "auction.co.kr", "11st.co.kr", "ssg.com", "lotteon.com",
   "wemakeprice.com", "tmon.co.kr", "interpark.com", "musinsa.com", "aliexpress.com",
   "temu.com", "amazon.com", "ebay.com", "kurly.com", "ohou.se",
+  "costco.co.kr", "lottemartzetta.com", "lottemart.com", "homeplus.co.kr", "emart.com", "gsshop.com",
+  "cjonmall.com", "hmall.com", "lotteimall.com", "nsmall.com", "akmall.com", "29cm.co.kr", "wconcept.co.kr",
+  "zigzag.kr", "a-bly.com", "danawa.com", "enuri.com", "bunjang.co.kr", "joongna.com", "halfclub.com",
+  "oliveyoung.co.kr", "e-himart.co.kr", "lotteimall.com", "shinsegaemall.ssg.com", "kakao.gift",
   // 영상 페이지
   "youtube.com", "youtu.be", "m.youtube.com", "tv.naver.com", "tiktok.com", "tv.kakao.com",
   // 콘텐츠 농장·자동생성이 많은 곳 (계속 보강)
@@ -19,7 +23,28 @@ const BLOCKED_PATHS: RegExp[] = [
   /facebook\.com\/.*\/videos\//,
   /\/shorts\//,
   /\/(product|products|goods|item)s?\/\d+/i,
+  // 상품 번호가 붙은 상품 페이지
+  /\/(product|products|goods|item|items|p)\/[A-Za-z]*\d{6,}/i,
+  /[?&](goodsNo|goods_no|itemId|item_id|productId|product_id|prdNo|prd_no|pdNo)=/i,
 ];
+
+/** 상품 판매 페이지 신호 (제목·요약) */
+const SHOP_SIGNALS: [RegExp, number][] = [
+  [/장바구니|바로\s*구매|구매하기|주문하기/, 0.5],
+  [/상품\s*(고시\s*정보|정보\s*고시|판매\s*코드|품목\s*코드|번호)/, 0.7],
+  [/(무료\s*배송|배송비|당일\s*배송|새벽\s*배송)/, 0.4],
+  [/\d{1,3}(,\d{3})+\s*원/, 0.3],
+  [/\d+\s*(g|kg|ml|l|개입|입|팩|봉|개)\s*[x×*]\s*\d+/i, 0.6],
+  [/정가|판매가|할인가|최저가/, 0.4],
+];
+
+/** 상품 판매 페이지 같으면 0~1 */
+export function shopScore(r: Pick<RawResult, "title" | "description" | "extraSnippets">): number {
+  const text = [r.title, r.description, ...(r.extraSnippets ?? [])].join(" ");
+  let score = 0;
+  for (const [re, w] of SHOP_SIGNALS) if (re.test(text)) score += w;
+  return Math.min(1, Math.round(score * 100) / 100);
+}
 
 /** 개인경험 섹션으로 보내는 블로그·커뮤니티 도메인 */
 const EXPERIENCE_HOSTS = [
@@ -132,6 +157,12 @@ export function filterResults(raw: RawResult[], extraBlocked: string[] = []): Fi
     }
     const host = hostnameOf(r.url);
     const section = classify(r, host);
+    const shop = section === "website" ? shopScore(r) : 0;
+    if (shop >= HIDE_THRESHOLD) {
+      hidden++;
+      hiddenItems.push({ title: r.title, url: r.url, reason: `상품 판매 페이지 (점수 ${shop})` });
+      continue;
+    }
     const score = adScore(r);
     // 광고 점수는 개인경험(블로그·커뮤니티)과 웹사이트에 적용, 뉴스는 언론사 기준으로 별도 관리
     if (section !== "news" && score >= HIDE_THRESHOLD) {

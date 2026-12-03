@@ -254,7 +254,7 @@ export function ResultsPage(props: {
                     ) : null}
                   </div>
                   {(r.wiki?.image || r.thumbnail) && !r.images?.length && (r.wiki || decodeEntities(r.description).length >= 40) ? (
-                    <a class="thumb" href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
+                    <a class={`thumb${decodeEntities(r.description).length < 70 && !r.wiki?.facts.length ? " sm" : ""}`} href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
                       <img src={r.wiki?.image ?? r.thumbnail} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()" />
                     </a>
                   ) : null}
