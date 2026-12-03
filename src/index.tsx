@@ -15,7 +15,9 @@ import { getWeather } from "./weather";
 import { AboutPage, ContactPage, DocPage, HomePage, LeavePage, MessagePage, ResultsPage } from "./ui/pages";
 import { hubDoc, type LegalDoc } from "./legal";
 import { currentAccount, finishLogin, leave, loginUrl, logout, ssoReady, SERVICE_ID } from "./auth";
-import { SECTIONS, type Env, type Section } from "./types";
+import { EXTRA_TABS, SECTIONS, type Env, type Section, type Tab } from "./types";
+import { searchImages } from "./images";
+import { searchDict } from "./dict";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -82,8 +84,20 @@ app.post("/logout", async (c) => {
 app.get("/search", async (c) => {
   const q = c.req.query("q")?.trim();
   if (!q) return c.redirect("/");
-  const s = c.req.query("s") as Section | undefined;
-  const active = s && (SECTIONS as readonly string[]).includes(s) ? s : "all";
+  const s = c.req.query("s") as Tab | undefined;
+  // 이미지·어학사전 탭은 웹 검색 없이 따로 (Brave 웹 검색 요청을 쓰지 않음)
+  if (s === "image" || s === "dict") {
+    const [me, popular, images, dict] = await Promise.all([
+      currentAccount(c),
+      popularQueries(c.env).catch(() => [] as string[]),
+      s === "image" ? searchImages(c.env, q).catch((e) => (console.error("images", e), { items: [], hidden: 0 })) : undefined,
+      s === "dict" ? searchDict(c.env, q).catch((e) => (console.error("dict", e), undefined)) : undefined,
+    ]);
+    const empty = { query: q, sections: {}, hidden: images?.hidden ?? 0, hiddenItems: [], rawCount: 0, cached: true, page: 1, more: false };
+    c.header("Cache-Control", "private, max-age=300");
+    return c.html(page(<ResultsPage data={empty} active={s} side={{ popular, weather: null }} images={images} dict={dict} loggedIn={!!me} />));
+  }
+  const active = s && (SECTIONS as readonly string[]).includes(s) ? (s as Section) : "all";
   const pageNo = Number(c.req.query("p") ?? 1) || 1;
   // 사이드(인기 검색어·날씨)는 검색과 동시에 가져오고, 실패해도 검색 화면은 그대로
   // 사이드는 0.5초까지만 기다림 (늦으면 이번엔 빼고, 뒤에서 마저 받아 다음 검색부터)

@@ -4,7 +4,9 @@ import { MUSIC_SCRIPT } from "./musicscript";
 import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
 import { CSS } from "./styles";
-import { SECTIONS, SECTION_LABELS, type SearchResponse, type Section } from "../types";
+import { EXTRA_TABS, SECTIONS, SECTION_LABELS, TAB_LABELS, type SearchResponse, type Section, type Tab } from "../types";
+import type { ImageItem } from "../images";
+import type { DictResult } from "../dict";
 import type { Weather } from "../weather";
 import { BUSINESS } from "../legal";
 import { formatDistance, type Place } from "../places";
@@ -484,10 +486,125 @@ function BlogNameScript() {
   );
 }
 
+const TAB_ORDER: Tab[] = ["website", "experience", "image", "news", "music", "dict", "content", "place"];
+const tabLabel = (t: Tab) => ((EXTRA_TABS as readonly string[]).includes(t) ? TAB_LABELS[t as "image" | "dict"] : SECTION_LABELS[t as Section]);
+
+/** 이미지 탭: 사진 격자 (누르면 원래 페이지) */
+function ImageGrid(props: { q: string; images?: { items: ImageItem[]; hidden: number } }) {
+  const items = props.images?.items ?? [];
+  if (!items.length) return <p class="empty">‘{props.q}’에 대한 이미지 결과가 없어요. <a href={`/search?q=${encodeURIComponent(props.q)}`}>전체 결과 보기</a></p>;
+  return (
+    <section class="sec imgs">
+      <p class="meta">이미지 {items.length}개{props.images?.hidden ? ` · 쇼핑 사진 ${props.images.hidden}개 걸러 냄` : ""}</p>
+      <div class="img-grid">
+        {items.map((i) => (
+          <a href={i.page} rel="noopener noreferrer" title={i.title}>
+            <img src={i.src} alt={i.title} loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()" />
+            <span>{i.host}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** 어학사전 탭: 국어(표준국어대사전) · 한영(한국어기초사전) · 영어(영영 + 한국어 뜻) */
+function DictBlock(props: { q: string; dict?: DictResult }) {
+  const d = props.dict;
+  const none = !d || (!d.ko.length && !d.koen.length && !d.en);
+  return (
+    <section class="sec dict">
+      {d?.en ? (
+        <div class="dict-card">
+          <div class="dict-head">
+            <b class="dict-word">{d.en.word}</b>
+            {d.en.phonetic ? <span class="dict-ph">{d.en.phonetic}</span> : null}
+            {d.en.audio ? (
+              <button type="button" class="dict-say" onclick={`new Audio(${JSON.stringify(d.en.audio)}).play()`} aria-label="발음 듣기">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" /></svg>
+              </button>
+            ) : null}
+          </div>
+          {d.en.ko.length ? (
+            <>
+              <h3 class="dict-sub">영한 · 한국어 뜻</h3>
+              <ol class="dict-list">{d.en.ko.map((k) => <li>{k}</li>)}</ol>
+            </>
+          ) : null}
+          {d.en.meanings.length ? (
+            <>
+              <h3 class="dict-sub">영영</h3>
+              {d.en.meanings.map((m) => (
+                <div class="dict-pos">
+                  <em>{m.pos}</em>
+                  <ol class="dict-list">
+                    {m.defs.map((x) => (
+                      <li>
+                        {x.en}
+                        {x.ex ? <div class="dict-ex">{x.ex}</div> : null}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
+            </>
+          ) : null}
+          <p class="dict-src">출처: 위키낱말사전 · Free Dictionary API</p>
+        </div>
+      ) : null}
+      {d?.ko.length ? (
+        <div class="dict-card">
+          <h3 class="dict-sub">국어사전</h3>
+          {d.ko.map((e) => (
+            <div class="dict-entry">
+              <div class="dict-head">
+                <b class="dict-word">{e.word}{e.no ? <sup>{e.no}</sup> : null}</b>
+                {e.pos ? <span class="dict-tag">{e.pos}</span> : null}
+              </div>
+              <ol class="dict-list">{e.senses.map((x) => <li>{x}</li>)}</ol>
+            </div>
+          ))}
+          <p class="dict-src">출처: 국립국어원 표준국어대사전</p>
+        </div>
+      ) : null}
+      {d?.koen.length ? (
+        <div class="dict-card">
+          <h3 class="dict-sub">한영사전</h3>
+          {d.koen.map((e) => (
+            <div class="dict-entry">
+              <div class="dict-head">
+                <b class="dict-word">{e.word}</b>
+                {e.pos ? <span class="dict-tag">{e.pos}</span> : null}
+              </div>
+              <ol class="dict-list">
+                {e.senses.map((x) => (
+                  <li>
+                    <b class="dict-en">{x.en}</b>
+                    {x.dfn ? <div class="dict-ex">{x.dfn}</div> : null}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+          <p class="dict-src">출처: 국립국어원 한국어기초사전</p>
+        </div>
+      ) : null}
+      {none ? (
+        <p class="empty">
+          {d?.missingKeys.length ? "사전 연결을 준비하고 있어요. 곧 열려요." : `‘${props.q}’에 대한 사전 결과가 없어요.`}{" "}
+          <a href={`/search?q=${encodeURIComponent(props.q)}`}>전체 결과 보기</a>
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 export function ResultsPage(props: {
   data: SearchResponse;
-  active: Section | "all";
+  active: Tab | "all";
   side?: { popular: string[]; weather: Weather | null };
+  images?: { items: ImageItem[]; hidden: number };
+  dict?: DictResult;
   places?: Place[];
   songs?: Song[];
   artist?: Artist | null;
@@ -497,6 +614,7 @@ export function ResultsPage(props: {
   debug?: boolean;
 }) {
   const { data, active } = props;
+  const extra = (EXTRA_TABS as readonly string[]).includes(active);
   const q = encodeURIComponent(data.query);
   // 대표 공간: 전체 첫 페이지에서, 가수 카드가 없을 때 (공식 사이트·위키백과 요약)
   // 검색어가 노래 제목이면 노래 정보가 대표 (맨 위)
@@ -515,28 +633,34 @@ export function ResultsPage(props: {
         </div>
       <nav class="chips" aria-label="섹션">
         <a class={`chip ${active === "all" ? "on" : ""}`} href={`/search?q=${q}`}>전체</a>
-        {SECTIONS.map((s) => (
+        {TAB_ORDER.map((s) => (
           <a class={`chip ${active === s ? "on" : ""}`} href={`/search?q=${q}&s=${s}`}>
-            {SECTION_LABELS[s]}
+            {tabLabel(s)}
           </a>
         ))}
       </nav>
       </div>
       <div class="layout">
       <div class="wrap">
+        {active === "image" ? (
+          <ImageGrid q={data.query} images={props.images} />
+        ) : active === "dict" ? (
+          <DictBlock q={data.query} dict={props.dict} />
+        ) : (
         <p class="meta">
           결과 {total}개 · <a href={`/search?q=${q}&debug=1`}>광고 등 {data.hidden}개 걸러 냄 ›</a>
         </p>
+        )}
         {props.artist ? <ArtistBlock artist={props.artist} mobile={props.mobile} /> : null}
         {hero.official || hero.wiki ? <HeroBlock official={hero.official} wiki={hero.wiki} q={data.query} /> : null}
         {props.songs?.length ? <MusicBlock songs={props.songs} mobile={props.mobile} /> : null}
         {props.places?.length ? <PlaceBlock places={props.places} q={data.query} /> : null}
         {props.error ? <p class="empty">{props.error}</p> : null}
-        {!props.error && shown.length === 0 ? (
+        {!props.error && !extra && shown.length === 0 ? (
           <p class="empty">
             {active === "all"
               ? data.page > 1 ? "이 페이지의 결과는 모두 걸러졌어요." : "보여 드릴 결과가 없어요."
-              : `‘${data.query}’에 대한 ${SECTION_LABELS[active]} 결과가 없어요.`}{" "}
+              : `‘${data.query}’에 대한 ${tabLabel(active)} 결과가 없어요.`}{" "}
             {active !== "all" ? <a href={`/search?q=${q}`}>전체 결과 보기</a> : null}
           </p>
         ) : null}

@@ -11,6 +11,10 @@ export interface Env {
   CACHE_TTL_SECONDS?: string;
   /** 통합 로그인 확인표 서명 키 (플레인홉·프레이홉과 같은 값, 비밀값) */
   MEDIA_SIGNING_KEY?: string;
+  /** 국립국어원 표준국어대사전 API 키 (비밀값) */
+  STDICT_KEY?: string;
+  /** 국립국어원 한국어기초사전 API 키 — 한영 번역 (비밀값) */
+  KRDICT_KEY?: string;
   /** 통합 로그인 창 주소 (기본 https://plainhop.com) */
   SSO_HOST?: string;
 }
@@ -18,6 +22,12 @@ export interface Env {
 /** 결과 섹션 (화면 순서대로) */
 export const SECTIONS = ["website", "experience", "news", "music", "content", "place"] as const;
 export type Section = (typeof SECTIONS)[number];
+
+/** 웹 결과와 따로 받는 탭 (이미지·어학사전) */
+export const EXTRA_TABS = ["image", "dict"] as const;
+export type ExtraTab = (typeof EXTRA_TABS)[number];
+export type Tab = Section | ExtraTab;
+export const TAB_LABELS: Record<ExtraTab, string> = { image: "이미지", dict: "어학사전" };
 
 export const SECTION_LABELS: Record<Section, string> = {
   website: "웹사이트",
