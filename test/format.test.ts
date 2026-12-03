@@ -74,3 +74,9 @@ describe("쇼핑 거르기·공식 사이트", () => {
     expect(looksOfficial({ ...r, url: "https://x.com/a/b/c" }, "삼양라면")).toBe(false);
   });
 });
+
+import { breadcrumb } from "../src/format";
+it("위키 주소에서 /w/ 빼기", () => {
+  expect(breadcrumb("https://namu.wiki/w/재혼%20황후")).toBe("namu.wiki › 재혼 황후");
+  expect(breadcrumb("https://ko.wikipedia.org/wiki/삼양라면")).toBe("ko.wikipedia.org › 삼양라면");
+});

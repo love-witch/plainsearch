@@ -78,7 +78,8 @@ export function breadcrumb(url: string): string {
     const u = new URL(url);
     const parts = u.pathname
       .split("/")
-      .filter((p, i) => p && !(i === 0 && (p === "w" || p === "wiki")))
+      .filter(Boolean)
+      .filter((p, i) => !(i === 0 && (p === "w" || p === "wiki")))
       .slice(0, 4)
       .map((p) => {
         try {
