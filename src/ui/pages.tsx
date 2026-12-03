@@ -218,7 +218,11 @@ function MusicBlock(props: { songs: Song[] }) {
         <a class="mu-card" href={top.artistUrl ?? `https://www.melon.com/search/artist/index.htm?q=${encodeURIComponent(top.artist)}`} rel="noopener noreferrer">
           <div class="mu-label">아티스트</div>
           <div class="mu-card-row">
-            <span class="mu-avatar">{top.artist.slice(0, 1)}</span>
+            {top.artistPic ? (
+              <img class="mu-artist-pic" src={top.artistPic} alt="" referrerpolicy="no-referrer" onerror="this.remove()" />
+            ) : (
+              <span class="mu-avatar">{top.artist.slice(0, 1)}</span>
+            )}
             <span><b>{top.artist}</b>{top.genre ? <em>{top.genre}</em> : null}</span>
           </div>
         </a>
