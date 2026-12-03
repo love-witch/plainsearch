@@ -3,6 +3,7 @@
  * 문서를 한 번 열어 정리해 두고 KV 에 3개월 기억 (처음 한 번만 조금 느림)
  */
 import type { Env, SearchResult } from "./types";
+import { withinBudget, type Background } from "./budget";
 
 export interface WikiCard {
   facts: [string, string][];
@@ -99,9 +100,10 @@ async function fetchWikipedia(url: string): Promise<WikiCard | null> {
 }
 
 /** 위키 결과마다 카드를 붙임 (KV 에 있으면 바로, 없으면 최대 2개까지 열어 봄) */
-export async function attachWikiCards(env: Env, results: SearchResult[]): Promise<void> {
+export async function attachWikiCards(env: Env, results: SearchResult[], bg?: Background): Promise<void> {
   const targets = results.filter((r) => isWiki(r)).slice(0, 3);
-  await Promise.all(
+  // 0.6초 안에 준비된 것만 이번 화면에, 나머지는 뒤에서 정리해 다음 검색부터
+  await withinBudget(
     targets.map(async (r, i) => {
       const key = `wiki:v1:${r.url}`;
       let card: WikiCard | null = null;
@@ -122,5 +124,7 @@ export async function attachWikiCards(env: Env, results: SearchResult[]): Promis
       }
       if (card && (card.facts.length || card.sections.length || card.image)) r.wiki = card;
     }),
+    600,
+    bg,
   );
 }

@@ -1,5 +1,6 @@
 import { braveSearch } from "./brave";
 import { checkBodies } from "./bodycheck";
+import type { Background } from "./budget";
 import { filterResults } from "./filter";
 import { mockResults } from "./mock";
 import { SECTIONS, type Env, type RawResult, type SearchResponse, type SearchResult, type Section } from "./types";
@@ -30,7 +31,7 @@ const CACHE_VERSION = "v4"; // v4: 로고·기본 그림 썸네일 빼기
 export const MAX_PAGE = 10;
 
 /** 캐시 → (없으면) Brave → 필터 → 섹션별로 묶기 */
-export async function runSearch(env: Env, rawQuery: string, page = 1): Promise<SearchResponse> {
+export async function runSearch(env: Env, rawQuery: string, page = 1, bg?: Background): Promise<SearchResponse> {
   const query = normalizeQuery(rawQuery);
   page = Math.min(MAX_PAGE, Math.max(1, Math.floor(page) || 1));
   const mock = env.MOCK_SEARCH === "true" || !env.BRAVE_API_KEY;
@@ -56,7 +57,7 @@ export async function runSearch(env: Env, rawQuery: string, page = 1): Promise<S
 
   const first = filterResults(raw);
   // 개인경험(블로그·커뮤니티) 글은 본문을 열어 광고 표시를 확인 (가짜 결과일 때는 생략)
-  const body = mock ? { kept: first.kept, hiddenItems: [] } : await checkBodies(env, first.kept);
+  const body = mock ? { kept: first.kept, hiddenItems: [] } : await checkBodies(env, first.kept, bg);
   const kept = body.kept;
   const hiddenItems = [...first.hiddenItems, ...body.hiddenItems];
   const hidden = first.hidden + body.hiddenItems.length;
@@ -77,34 +78,45 @@ const MAX_SCAN = 5; // 섹션 보기에서 Brave 를 최대 몇 쪽까지 훑을
  * 섹션(웹사이트·뉴스 …)을 골랐을 때: Brave 여러 쪽에서 그 섹션 결과만 모아 10개씩 나눠 보여 줌.
  * 그래서 '결과 없음'인데 2쪽에 결과가 있는 일이 없다.
  */
-export async function runSearchFor(env: Env, rawQuery: string, section: Section | "all", page = 1): Promise<SearchResponse> {
-  if (section === "all") return runSearch(env, rawQuery, page);
+export async function runSearchFor(
+  env: Env,
+  rawQuery: string,
+  section: Section | "all",
+  page = 1,
+  bg?: Background,
+): Promise<SearchResponse> {
+  if (section === "all") return runSearch(env, rawQuery, page, bg);
   page = Math.min(MAX_PAGE, Math.max(1, Math.floor(page) || 1));
   const need = page * PER_PAGE + 1;
   const seen = new Set<string>();
   const collected: SearchResult[] = [];
   const hiddenItems: SearchResponse["hiddenItems"] = [];
   let hidden = 0, rawCount = 0, cached = true, more = true, bravePage = 1, query = normalizeQuery(rawQuery);
+  // 여러 쪽을 한꺼번에(3쪽씩) 받아 기다리는 시간을 줄임
   while (collected.length < need && more && bravePage <= MAX_SCAN) {
-    let r: SearchResponse;
-    try {
-      r = await runSearch(env, rawQuery, bravePage);
-    } catch (e) {
-      if (bravePage === 1) throw e;
-      break; // 뒤쪽 페이지에서 실패하면 모은 것까지만
+    const pages = [];
+    for (let p = bravePage; p < bravePage + 3 && p <= MAX_SCAN; p++) pages.push(p);
+    const got = await Promise.allSettled(pages.map((p) => runSearch(env, rawQuery, p, bg)));
+    if (got[0].status === "rejected" && bravePage === 1) throw got[0].reason;
+    let stop = false;
+    for (const g of got) {
+      if (g.status === "rejected") { stop = true; break; } // 뒤쪽 페이지에서 실패하면 모은 것까지만
+      const r = g.value;
+      query = r.query;
+      for (const it of r.sections[section] ?? []) {
+        if (seen.has(it.url)) continue;
+        seen.add(it.url);
+        collected.push(it);
+      }
+      hidden += r.hidden;
+      hiddenItems.push(...r.hiddenItems);
+      rawCount += r.rawCount;
+      cached &&= r.cached;
+      more = r.more;
+      if (!more) break;
     }
-    query = r.query;
-    for (const it of r.sections[section] ?? []) {
-      if (seen.has(it.url)) continue;
-      seen.add(it.url);
-      collected.push(it);
-    }
-    hidden += r.hidden;
-    hiddenItems.push(...r.hiddenItems);
-    rawCount += r.rawCount;
-    cached &&= r.cached;
-    more = r.more;
-    bravePage++;
+    if (stop) break;
+    bravePage += pages.length;
   }
   const list = collected.slice((page - 1) * PER_PAGE, page * PER_PAGE);
   return {

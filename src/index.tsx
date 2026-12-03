@@ -79,12 +79,18 @@ app.get("/search", async (c) => {
   const active = s && (SECTIONS as readonly string[]).includes(s) ? s : "all";
   const pageNo = Number(c.req.query("p") ?? 1) || 1;
   // 사이드(인기 검색어·날씨)는 검색과 동시에 가져오고, 실패해도 검색 화면은 그대로
+  // 사이드는 0.5초까지만 기다림 (늦으면 이번엔 빼고, 뒤에서 마저 받아 다음 검색부터)
+  const quick = <T,>(p: Promise<T>, fallback: T): Promise<T> => {
+    c.executionCtx.waitUntil(p.catch(() => {}));
+    return Promise.race([p, new Promise<T>((r) => setTimeout(() => r(fallback), 500))]);
+  };
   const sideP = Promise.all([
-    popularQueries(c.env),
-    getWeather(c.req.raw.cf as { latitude?: string; longitude?: string; city?: string } | undefined, c.env.CACHE),
+    quick(popularQueries(c.env), [] as string[]),
+    quick(getWeather(c.req.raw.cf as { latitude?: string; longitude?: string; city?: string } | undefined, c.env.CACHE), null),
   ]).then(([popular, weather]) => ({ popular, weather }));
   try {
-    const data = await runSearchFor(c.env, q, active, pageNo);
+    const bg = (p: Promise<unknown>) => c.executionCtx.waitUntil(p);
+    const data = await runSearchFor(c.env, q, active, pageNo, bg);
     const total = Object.values(data.sections).reduce((n, l) => n + (l?.length ?? 0), 0);
     // 검색 기록은 첫 페이지만 (인기 검색어가 페이지 넘김으로 부풀지 않게)
     if (data.page === 1) c.executionCtx.waitUntil(
@@ -98,7 +104,7 @@ app.get("/search", async (c) => {
     );
     // 사이트 이름을 한글로 (모르는 사이트는 뒤에서 배워 두고 다음 검색부터)
     const all = Object.values(data.sections).flatMap((l) => l ?? []);
-    const [side, me, unknownHosts] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all), attachWikiCards(c.env, all)]);
+    const [side, me, unknownHosts] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all), attachWikiCards(c.env, all, bg)]);
     if (unknownHosts.length) c.executionCtx.waitUntil(learnNames(c.env, unknownHosts));
     c.header("Cache-Control", "private, max-age=60");
     return c.html(page(<ResultsPage data={data} active={active} side={side} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));

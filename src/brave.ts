@@ -75,6 +75,7 @@ export async function braveSearch(
       "Accept-Encoding": "gzip",
       "X-Subscription-Token": apiKey,
     },
+    signal: AbortSignal.timeout(3500),
   });
   if (!res.ok) {
     throw new Error(`Brave API ${res.status}: ${(await res.text()).slice(0, 200)}`);

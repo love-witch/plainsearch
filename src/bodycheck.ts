@@ -1,5 +1,6 @@
 import { adScore, HIDE_THRESHOLD } from "./filter";
 import type { Env, HiddenItem, SearchResult } from "./types";
+import { withinBudget, type Background } from "./budget";
 
 /**
  * 블로그·커뮤니티 글은 요약만으로는 광고 여부를 알 수 없다.
@@ -113,10 +114,12 @@ async function fetchVerdict(url: string): Promise<Verdict | null> {
 export async function checkBodies(
   env: Env,
   items: SearchResult[],
+  bg?: Background,
 ): Promise<{ kept: SearchResult[]; hiddenItems: HiddenItem[] }> {
   const targets = items.filter((r) => r.section === "experience").slice(0, MAX_CHECKS);
   const verdicts = new Map<string, Verdict>();
-  await Promise.all(
+  // 0.7초 안에 확인된 것만 이번 화면에 쓰고, 나머지는 뒤에서 확인해 기억 (다음 검색부터 적용)
+  await withinBudget(
     targets.map(async (r) => {
       const key = `body:v2:${r.url}`; // v2: 사진 포함
       let v: Verdict | null = null;
@@ -133,6 +136,8 @@ export async function checkBodies(
       }
       if (v) verdicts.set(r.url, v);
     }),
+    700,
+    bg,
   );
   const kept: SearchResult[] = [];
   const hiddenItems: HiddenItem[] = [];
