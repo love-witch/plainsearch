@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { secureHeaders } from "hono/secure-headers";
-import { runSearchFor } from "./search";
+import { runSearch, runSearchFor } from "./search";
 import { koreanizeNames, learnNames } from "./sitenames";
 import { attachWikiCards } from "./wiki";
 import { attachBlogProfiles, getProfile } from "./blogprofile";
@@ -135,7 +135,11 @@ app.get("/search", async (c) => {
       : Promise.resolve([]);
   try {
     const bg = (p: Promise<unknown>) => c.executionCtx.waitUntil(p);
-    const data = await runSearchFor(c.env, q, active, pageNo, bg);
+    // 음악 묶음은 어느 섹션에서 보든 같게: 늘 '전체' 첫 페이지 결과(기억해 둔 것)로 곡·영상을 고른다
+    const [data, base] = await Promise.all([
+      runSearchFor(c.env, q, active, pageNo, bg),
+      active === "music" ? runSearch(c.env, q, 1, bg).catch(() => null) : Promise.resolve(null),
+    ]);
     const total = Object.values(data.sections).reduce((n, l) => n + (l?.length ?? 0), 0);
     // 검색 기록은 첫 페이지만 (인기 검색어가 페이지 넘김으로 부풀지 않게)
     if (data.page === 1) c.executionCtx.waitUntil(
@@ -151,8 +155,9 @@ app.get("/search", async (c) => {
     const all = Object.values(data.sections).flatMap((l) => l ?? []);
     const [side, me, unknownHosts, , places, songs, artist] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all), Promise.all([attachWikiCards(c.env, all, bg), attachBlogProfiles(c.env, all, bg)]), placesP, musicP, artistP]);
     // 곡: 원곡 먼저 고르고, 발매일·앨범(멜론·벅스 곡 페이지)과 들어 볼 유튜브 영상을 채움 (0.6초까지)
-    const picked = artist ? [] : pickSongs(data.query, songs, songsFromWeb(all), all.map((r) => `${r.title} ${r.description}`).join(" "));
-    if (picked.length) await enrichSongs(c.env, picked, all, bg);
+    const pool = base ? [...Object.values(base.sections).flatMap((l) => l ?? []), ...all] : all;
+    const picked = artist ? [] : pickSongs(data.query, songs, songsFromWeb(pool), pool.map((r) => `${r.title} ${r.description}`).join(" "));
+    if (picked.length) await enrichSongs(c.env, picked, pool, bg);
     if (unknownHosts.length) c.executionCtx.waitUntil(learnNames(c.env, unknownHosts));
     c.executionCtx.waitUntil(probeSources(c.env).catch(() => {}));
     c.header("Cache-Control", "private, max-age=60");
