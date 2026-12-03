@@ -5,7 +5,7 @@ import { SECTIONS, SECTION_LABELS, type SearchResponse, type Section } from "../
 import type { Weather } from "../weather";
 import { BUSINESS } from "../legal";
 import { formatDistance, type Place } from "../places";
-import { lyricsLink, musicLinks, type Song } from "../music";
+import { artistLink, lyricsLink, musicLinks, songLink, type Song } from "../music";
 import { breadcrumb, cleanTitle, decodeEntities, isWellKnown, relativeAge, splitHighlight } from "../format";
 
 /** 통합 계정 창구 (약관·개인정보처리방침·탈퇴) */
@@ -175,7 +175,7 @@ function Pager(props: { q: string; section: string; page: number; more: boolean 
   );
 }
 
-const SERVICE_COLOR: Record<string, string> = { 멜론: "#00CD3C", 지니: "#00A9FF", 벅스: "#FF3D6B", 스포티파이: "#1DB954", 애플뮤직: "#FA2D48" };
+const SERVICE_COLOR: Record<string, string> = { 멜론: "#00CD3C", 지니: "#00A9FF", 벅스: "#FF3D6B", 스포티파이: "#1DB954", 애플뮤직: "#FA2D48", 유튜브: "#FF0000" };
 
 /** 음악 묶음 (네이버처럼): 대표곡 큰 카드 + 미리 듣기 바 + 들을 수 있는 곳 + 아티스트·수록앨범, 나머지 곡은 작게 */
 function MusicBlock(props: { songs: Song[] }) {
@@ -185,7 +185,7 @@ function MusicBlock(props: { songs: Song[] }) {
       <h2>음악</h2>
       <div class="mu-head">
         <div class="mu-head-text">
-          <div class="mu-title">{top.title}</div>
+          <a class="mu-title" href={songLink(top)} rel="noopener noreferrer">{top.title}</a>
           <div class="mu-meta">{["노래", top.artist, top.date].filter(Boolean).join(" · ")}</div>
         </div>
         {top.art ? <img class="mu-head-art" src={top.art} alt="" referrerpolicy="no-referrer" onerror="this.remove()" /> : null}
@@ -215,7 +215,7 @@ function MusicBlock(props: { songs: Song[] }) {
         </div>
       </div>
       <div class="mu-cards">
-        <a class="mu-card" href={top.artistUrl ?? `https://www.melon.com/search/artist/index.htm?q=${encodeURIComponent(top.artist)}`} rel="noopener noreferrer">
+        <a class="mu-card" href={artistLink(top)} rel="noopener noreferrer">
           <div class="mu-label">아티스트</div>
           <div class="mu-card-row">
             {top.artistPic ? (
@@ -242,9 +242,11 @@ function MusicBlock(props: { songs: Song[] }) {
       </div>
       {rest.map((s) => (
         <article class="song">
-          {s.art ? <img class="sg-art" src={s.art} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /> : <span class="sg-art" />}
+          <a href={songLink(s)} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
+            {s.art ? <img class="sg-art" src={s.art} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /> : <span class="sg-art" />}
+          </a>
           <div class="sg-text">
-            <div class="sg-title">{s.title}</div>
+            <a class="sg-title" href={songLink(s)} rel="noopener noreferrer">{s.title}</a>
             <div class="sg-sub">{s.artist}{s.album ? ` · ${s.album}` : ""}{s.date ? ` · ${s.date.slice(0, 4)}` : ""}</div>
             <div class="sg-links">
               <a class="sg-lyrics" href={lyricsLink(s)} rel="noopener noreferrer">가사</a>

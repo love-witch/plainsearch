@@ -230,7 +230,7 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .music .song:last-of-type{border-bottom:0}
 .sg-art{flex:none;width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--line)}
 .sg-text{flex:1;min-width:0}
-.sg-title{font-size:calc(var(--fs) + 1px);color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-title{display:block;font-size:calc(var(--fs) + 1px);color:var(--link);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sg-sub{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sg-links{display:flex;gap:10px;margin-top:3px;font-size:12.5px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
 .sg-links::-webkit-scrollbar{display:none}
@@ -245,7 +245,7 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 /* 음악: 대표곡 큰 카드 (네이버처럼) */
 .mu-head{display:flex;align-items:center;gap:12px;margin:4px 0 12px}
 .mu-head-text{flex:1;min-width:0}
-.mu-title{font-size:calc(var(--fs) + 8px);font-weight:500;letter-spacing:-.02em;line-height:1.3}
+.mu-title{display:block;color:var(--fg);font-size:calc(var(--fs) + 8px);font-weight:500;letter-spacing:-.02em;line-height:1.3}
 .mu-meta{font-size:14px;color:var(--muted);margin-top:2px}
 .mu-head-art{flex:none;width:64px;height:64px;border-radius:10px;object-fit:cover}
 .mu-player{display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px;background:#4a3b2a;color:#fff}

@@ -51,3 +51,13 @@ describe("들을 수 있는 곳 링크", () => {
     expect(song.preview).toBe("p");
   });
 });
+
+import { stripSiteName, lyricsLink } from "../src/music";
+describe("사이트 이름 떼기", () => {
+  it("'스토커 - 10CM - 벅스' → 스토커 / 10CM", () => {
+    const [s] = songsFromWeb([{ hostname: "music.bugs.co.kr", url: "https://music.bugs.co.kr/track/1", title: "스토커 - 10CM - 벅스" }] as any);
+    expect(s).toMatchObject({ title: "스토커", artist: "10CM" });
+    expect(lyricsLink(s)).toBe("https://music.bugs.co.kr/track/1");
+    expect(stripSiteName("10CM | 멜론")).toBe("10CM");
+  });
+});

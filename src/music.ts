@@ -161,17 +161,27 @@ export async function searchMusic(env: Env, query: string): Promise<Song[]> {
   return res;
 }
 
+const SITE_NAMES = /\s*(?:[-|:·/]\s*)?(?:멜론|지니(?:뮤직)?|벅스|melon|genie(?: music)?|bugs!?|naver vibe|vibe|flo|플로)\s*$/i;
+export function stripSiteName(s: string): string {
+  let t = s.trim();
+  for (let i = 0; i < 2; i++) t = t.replace(SITE_NAMES, "").trim();
+  return t;
+}
+
 /** 멜론·지니·벅스 곡 페이지 결과에서 곡 정보 뽑기 ('이 바보야/정승환', '이 바보야 - 정승환') */
 export function songsFromWeb(results: SearchResult[]): Song[] {
   const out: Song[] = [];
   for (const r of results) {
     if (!/(^|\.)(melon\.com|genie\.co\.kr|bugs\.co\.kr|vibe\.naver\.com|flo\.com)$/.test(r.hostname)) continue;
     if (!/song|track|songinfo|detail/i.test(r.url)) continue;
-    const t = r.title.replace(/\s*[|:]\s*(멜론|지니|벅스|Melon|genie|Bugs).*$/i, "").trim();
+    // 끝에 붙은 사이트 이름 떼기: '스토커 - 10CM - 벅스', '이 바보야 / 정승환 | 멜론'
+    const t = stripSiteName(r.title);
     const m = t.match(/^(.+?)\s*(?:\/|\s-\s)\s*(.+)$/);
     if (!m) continue;
+    const artist = stripSiteName(m[2]);
+    if (!artist) continue;
     const svc = /melon/.test(r.hostname) ? "멜론" : /genie/.test(r.hostname) ? "지니" : /bugs/.test(r.hostname) ? "벅스" : null;
-    out.push({ title: m[1].trim(), artist: m[2].trim(), album: "", art: r.thumbnail, pages: svc ? { [svc]: r.url } : {} });
+    out.push({ title: m[1].trim(), artist, album: "", art: r.thumbnail, pages: svc ? { [svc]: r.url } : {} });
   }
   return out;
 }
@@ -213,8 +223,16 @@ export function musicLinks(s: Song): { label: string; href: string }[] {
     { label: "벅스", href: s.pages?.벅스 ?? `https://music.bugs.co.kr/search/integrated?q=${q}` },
     { label: "스포티파이", href: `https://open.spotify.com/search/${q}` },
     { label: "애플뮤직", href: s.appleUrl ?? `https://music.apple.com/kr/search?term=${q}` },
+    { label: "유튜브", href: `https://www.youtube.com/results?search_query=${q}` },
   ];
 }
 
-/** 가사: 벅스 가사 검색 화면으로 연결 */
-export const lyricsLink = (s: Song) => `https://music.bugs.co.kr/search/lyrics?q=${encodeURIComponent(`${s.title} ${s.artist}`)}`;
+/** 가사: 곡 페이지(벅스·멜론·지니 — 가사가 함께 나옴)로, 없으면 벅스 곡 검색 */
+export const lyricsLink = (s: Song) =>
+  s.pages?.벅스 ?? s.pages?.멜론 ?? s.pages?.지니 ?? `https://music.bugs.co.kr/search/track?q=${encodeURIComponent(`${s.title} ${s.artist}`)}`;
+
+/** 곡 제목을 눌렀을 때 갈 곳 */
+export const songLink = (s: Song) => s.pages?.멜론 ?? s.pages?.벅스 ?? s.pages?.지니 ?? s.appleUrl ?? lyricsLink(s);
+
+/** 아티스트: 멜론 아티스트 검색 */
+export const artistLink = (s: Song) => `https://www.melon.com/search/artist/index.htm?q=${encodeURIComponent(stripSiteName(s.artist))}`;
