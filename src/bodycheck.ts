@@ -95,7 +95,7 @@ export function extractBlogMeta(html: string): BlogMeta {
 }
 
 /** 업체가 운영하는 블로그 같은 이름 (공식·스토어·샵 …) */
-const BUSINESS_BLOG = /공식|official|코리아|korea|스토어|store|샵|shop|몰\b|mall|컴퍼니|company|주식회사|\(주\)|브랜드|brand|대리점|본사|도매|쇼핑/i;
+const BUSINESS_BLOG = /스토어|store|샵|shop|몰\b|mall|컴퍼니|company|주식회사|\(주\)|브랜드|brand|대리점|본사|도매|쇼핑/i;
 export function isBusinessBlog(b?: BlogMeta): boolean {
   return !!b && BUSINESS_BLOG.test(`${b.name ?? ""} ${b.author ?? ""}`);
 }

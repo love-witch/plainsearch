@@ -50,7 +50,8 @@ describe("블로그 이름·작성자", () => {
     expect(extractBlogMeta(html)).toEqual({ name: "여행 기록장", author: "민지", avatar: undefined });
   });
   it("업체 블로그는 광고 점수 올림", () => {
-    expect(isBusinessBlog({ name: "버윅 코리아 공식 블로그" })).toBe(true);
+    expect(isBusinessBlog({ name: "버윅 코리아 공식 블로그" })).toBe(false);
+    expect(isBusinessBlog({ name: "버윅 스토어" })).toBe(true);
     expect(isBusinessBlog({ name: "구두 이야기", author: "구두쟁이" })).toBe(false);
     const body = `<p>${"좋아요 ".repeat(50)}</p><p>최저가로 만나보세요</p>`;
     expect(judgeBody(body).ad).toBe(false);
