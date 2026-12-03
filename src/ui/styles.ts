@@ -119,7 +119,7 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .fav img{position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:4px;background:color-mix(in srgb,var(--line) 55%,var(--bg))}
 .who{display:flex;flex-direction:column;min-width:0;line-height:1.35}
 .who .site{font-size:14.5px;color:var(--fg);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.who .crumb{font-size:13.5px;letter-spacing:-.3px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .crumb{font-size:12px;letter-spacing:-.2px;color:var(--muted);opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item-body{display:flex;gap:14px;align-items:flex-start;word-break:keep-all;overflow-wrap:anywhere}
 .item h3{margin:0 0 6px;font-size:calc(var(--fs) + 2.5px);font-weight:400;line-height:1.42;letter-spacing:-.01em;color:var(--link)}
 .item a:visited h3{color:var(--visited)}

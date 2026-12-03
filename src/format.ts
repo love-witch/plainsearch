@@ -90,11 +90,8 @@ export function breadcrumb(url: string): string {
   }
 }
 
-/** 누구나 아는 큰 사이트: 주소 줄을 굳이 보여 주지 않음 */
-const WELL_KNOWN = [
-  "naver.com", "daum.net", "kakao.com", "google.com", "youtube.com", "wikipedia.org", "namu.wiki",
-  "tistory.com", "apple.com", "microsoft.com", "go.kr", "korea.kr",
-];
+/** 결과에 아주 자주 나오는 믿을 수 있는 사이트(네이버·구글): 주소 줄을 굳이 보여 주지 않음 */
+const WELL_KNOWN = ["naver.com", "google.com", "google.co.kr"];
 export function isWellKnown(hostname: string): boolean {
   const h = hostname.toLowerCase();
   return WELL_KNOWN.some((d) => h === d || h.endsWith("." + d));

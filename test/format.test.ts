@@ -19,3 +19,26 @@ describe("결과 다듬기", () => {
     expect(splitHighlight("영화 '사마귀' 리뷰", "사마귀 영화")).toEqual([["영화", true], [" '", false], ["사마귀", true], ["' 리뷰", false]]);
   });
 });
+
+import { koreanizeNames, pickKoreanName } from "../src/sitenames";
+describe("사이트 이름 한글로", () => {
+  it("표에 있는 사이트", async () => {
+    const rs = [
+      { hostname: "www.wikitree.co.kr", siteName: "Wikitree" },
+      { hostname: "ko.wikipedia.org", siteName: "Wikipedia" },
+      { hostname: "www.accuweather.com", siteName: "Accuweather" },
+      { hostname: "blog.naver.com", siteName: "Naver Blog" },
+    ] as any[];
+    expect(await koreanizeNames({} as any, rs)).toEqual([]);
+    expect(rs.map((r) => r.siteName)).toEqual(["위키트리", "위키백과", "아큐웨더", "네이버 블로그"]);
+  });
+  it("모르는 사이트는 배울 목록으로", async () => {
+    const rs = [{ hostname: "www.someshop.kr", siteName: "Some Shop" }] as any[];
+    expect(await koreanizeNames({} as any, rs)).toEqual(["www.someshop.kr"]);
+  });
+  it("첫 화면에서 한글 이름 찾기", () => {
+    expect(pickKoreanName(`<meta property="og:site_name" content="제주올레"><title>Jeju Olle</title>`)).toBe("제주올레");
+    expect(pickKoreanName(`<title>행복한 도시 | 평택시청</title>`)).toBe("평택시청");
+    expect(pickKoreanName(`<title>Example</title>`)).toBeNull();
+  });
+});
