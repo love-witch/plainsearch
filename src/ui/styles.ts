@@ -225,4 +225,20 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .pl-btns::-webkit-scrollbar{display:none}
 .pl-btns a{flex:none;height:32px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;color:var(--fg)}
 .pl-more{display:block;text-align:center;padding:12px 0 4px;font-size:14px;color:var(--muted)}
+/* 음악 묶음 */
+.music .song{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.music .song:last-of-type{border-bottom:0}
+.sg-art{flex:none;width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--line)}
+.sg-text{flex:1;min-width:0}
+.sg-title{font-size:calc(var(--fs) + 1px);color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-sub{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-links{display:flex;gap:10px;margin-top:3px;font-size:12.5px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.sg-links::-webkit-scrollbar{display:none}
+.sg-links a{color:var(--link)}
+.sg-links .sg-lyrics{color:var(--fg);font-weight:500}
+.sg-play{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--fg)}
+.sg-play svg{width:18px;height:18px;fill:currentColor;margin-left:2px}
+.sg-play.on{background:var(--g-chip);border-color:transparent;color:#1b1d29}
+.sg-play.on svg{margin-left:0}
+.sg-play.on path{d:path("M7 5h4v14H7zM13 5h4v14h-4z")}
 `;

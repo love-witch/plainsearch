@@ -5,6 +5,7 @@ import { SECTIONS, SECTION_LABELS, type SearchResponse, type Section } from "../
 import type { Weather } from "../weather";
 import { BUSINESS } from "../legal";
 import { formatDistance, type Place } from "../places";
+import { lyricsLink, musicLinks, type Song } from "../music";
 import { breadcrumb, cleanTitle, decodeEntities, isWellKnown, relativeAge, splitHighlight } from "../format";
 
 /** 통합 계정 창구 (약관·개인정보처리방침·탈퇴) */
@@ -174,6 +175,36 @@ function Pager(props: { q: string; section: string; page: number; more: boolean 
   );
 }
 
+/** 음악 묶음: 표지·곡·가수·앨범 + 30초 미리 듣기, 듣기 사이트, 가사(벅스로 연결) */
+function MusicBlock(props: { songs: Song[] }) {
+  return (
+    <section class="sec music">
+      <h2>음악</h2>
+      {props.songs.map((s) => (
+        <article class="song">
+          {s.art ? <img class="sg-art" src={s.art} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /> : <span class="sg-art" />}
+          <div class="sg-text">
+            <div class="sg-title">{s.title}</div>
+            <div class="sg-sub">{s.artist}{s.album ? ` · ${s.album}` : ""}{s.year ? ` · ${s.year}` : ""}</div>
+            <div class="sg-links">
+              <a class="sg-lyrics" href={lyricsLink(s)} rel="noopener noreferrer">가사</a>
+              {musicLinks(s).map((l) => (
+                <a href={l.href} rel="noopener noreferrer">{l.label}</a>
+              ))}
+            </div>
+          </div>
+          {s.preview ? (
+            <button type="button" class="sg-play" data-src={s.preview} aria-label={`${s.title} 30초 미리 듣기`}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            </button>
+          ) : null}
+        </article>
+      ))}
+      <script>{raw(`(function(){var a=null,cur=null;document.querySelectorAll('.sg-play').forEach(function(b){b.addEventListener('click',function(){if(cur===b){a.pause();b.classList.remove('on');cur=null;return}if(a){a.pause();cur&&cur.classList.remove('on')}a=new Audio(b.dataset.src);a.play().catch(function(){});b.classList.add('on');cur=b;a.onended=function(){b.classList.remove('on');cur=null}})})})();`)}</script>
+    </section>
+  );
+}
+
 /** 장소 묶음 (네이버 플레이스처럼): 이름·분류·거리·주소 + 전화·길찾기 */
 function PlaceBlock(props: { places: Place[]; q: string }) {
   return (
@@ -210,6 +241,7 @@ export function ResultsPage(props: {
   active: Section | "all";
   side?: { popular: string[]; weather: Weather | null };
   places?: Place[];
+  songs?: Song[];
   loggedIn?: boolean;
   error?: string;
   debug?: boolean;
@@ -239,6 +271,7 @@ export function ResultsPage(props: {
         <p class="meta">
           결과 {total}개 · <a href={`/search?q=${q}&debug=1`}>광고 등 {data.hidden}개 걸러 냄 ›</a>
         </p>
+        {props.songs?.length ? <MusicBlock songs={props.songs} /> : null}
         {props.places?.length ? <PlaceBlock places={props.places} q={data.query} /> : null}
         {props.error ? <p class="empty">{props.error}</p> : null}
         {!props.error && shown.length === 0 ? (
