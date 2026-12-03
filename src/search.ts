@@ -8,7 +8,7 @@ export function normalizeQuery(q: string): string {
   return q.normalize("NFC").replace(/\s+/g, " ").trim().slice(0, 200);
 }
 
-const CACHE_VERSION = "v3"; // v3: 페이지·다음 페이지 여부
+const CACHE_VERSION = "v4"; // v4: 로고·기본 그림 썸네일 빼기
 export const MAX_PAGE = 10;
 
 /** 캐시 → (없으면) Brave → 필터 → 섹션별로 묶기 */

@@ -42,3 +42,15 @@ describe("사이트 이름 한글로", () => {
     expect(pickKoreanName(`<title>Example</title>`)).toBeNull();
   });
 });
+
+import { isGenericImage } from "../src/brave";
+describe("썸네일 거르기", () => {
+  it("로고·기본 공유 그림은 빼기", () => {
+    expect(isGenericImage("https://www.biff.kr/images/common/og_image.jpg")).toBe(true);
+    expect(isGenericImage("https://site.com/img/logo.png")).toBe(true);
+    expect(isGenericImage("https://cdn.site.com/news/2026/11/photo123.jpg")).toBe(false);
+  });
+  it("짧은 앞부분 제목도 사이트 이름 떼기", () => {
+    expect(cleanTitle("재혼 황후 - 위키백과, 우리 모두의 백과사전", "위키백과")).toBe("재혼 황후");
+  });
+});

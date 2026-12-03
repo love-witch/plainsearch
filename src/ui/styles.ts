@@ -124,7 +124,7 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .item-body p{word-break:normal}
 .item h3{margin:0 0 6px;font-size:calc(var(--fs) + 2.5px);font-weight:400;line-height:1.42;letter-spacing:-.01em;color:var(--link)}
 .item a:visited h3{color:var(--visited)}
-.item a:hover h3{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+@media (hover:hover){.item a:hover h3{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}}
 .item p{margin:0;color:var(--fg);opacity:.8;line-height:1.53;font-size:var(--fs);letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .item{display:flex;flex-direction:column;align-items:stretch;word-break:keep-all;overflow-wrap:anywhere}
 .item-text{flex:1;min-width:0}

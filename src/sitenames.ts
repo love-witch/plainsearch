@@ -55,7 +55,7 @@ const KO: Record<string, string> = {
   "gov.kr": "정부24", "nts.go.kr": "국세청", "hometax.go.kr": "홈택스", "nhis.or.kr": "국민건강보험공단",
   "law.go.kr": "국가법령정보센터", "kosis.kr": "국가통계포털", "seoul.go.kr": "서울특별시", "visitkorea.or.kr": "대한민국 구석구석",
   "visitjeju.net": "비짓제주", "jejuolle.org": "제주올레", "letskorail.com": "코레일", "korail.com": "코레일",
-  "ex.co.kr": "한국도로공사", "pyeongtaek.go.kr": "평택시", "gg.go.kr": "경기도", "riss.kr": "RISS", "dbpia.co.kr": "DBpia",
+  "ex.co.kr": "한국도로공사", "biff.kr": "부산국제영화제", "topstarnews.net": "톱스타뉴스", "pyeongtaek.go.kr": "평택시", "gg.go.kr": "경기도", "riss.kr": "RISS", "dbpia.co.kr": "DBpia",
   // 커뮤니티·맛집·여행
   "dcinside.com": "디시인사이드", "fmkorea.com": "에펨코리아", "clien.net": "클리앙", "ruliweb.com": "루리웹",
   "theqoo.net": "더쿠", "instiz.net": "인스티즈", "ppomppu.co.kr": "뽐뿌", "82cook.com": "82쿡", "mlbpark.donga.com": "엠엘비파크",

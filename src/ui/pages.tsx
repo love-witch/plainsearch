@@ -241,7 +241,7 @@ export function ResultsPage(props: {
                   <div class="item-text">
                     <p><Hl text={decodeEntities(r.description)} q={data.query} /></p>
                   </div>
-                  {r.thumbnail && !r.images?.length ? (
+                  {r.thumbnail && !r.images?.length && decodeEntities(r.description).length >= 40 ? (
                     <a class="thumb" href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
                       <img src={r.thumbnail} alt="" loading="lazy" onerror="this.parentNode.remove()" />
                     </a>

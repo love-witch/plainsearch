@@ -24,10 +24,13 @@ export function cleanTitle(title: string, siteName?: string): string {
     if (!m) break;
     const [, head, tail] = m;
     const site = (siteName ?? "").toLowerCase();
-    const looksLikeSite =
-      tail.length <= 26 ||
-      (site && (tail.toLowerCase().includes(site) || site.includes(tail.toLowerCase().split(/[ ,]/)[0])));
-    if (head.length < 6 || !looksLikeSite) break;
+    const tl = tail.toLowerCase();
+    // 확실히 사이트 이름: 사이트 이름과 겹치거나 언론·백과·블로그 같은 말이 들어감
+    const strong =
+      (site.length >= 2 && (tl.includes(site) || site.includes(tl.split(/[ ,]/)[0]))) ||
+      /위키|백과|블로그|카페|뉴스|일보|신문|방송|tv|닷컴|\.com|\.co\.kr|\.net/i.test(tail);
+    const ok = head.length >= 6 ? strong || tail.length <= 26 : head.length >= 2 && strong;
+    if (!ok) break;
     t = head;
   }
   return t;

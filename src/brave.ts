@@ -10,7 +10,7 @@ interface BraveWebItem {
   extra_snippets?: string[];
   age?: string;
   profile?: { name?: string };
-  thumbnail?: { src?: string };
+  thumbnail?: { src?: string; original?: string; logo?: boolean };
 }
 
 interface BraveResponse {
@@ -24,6 +24,12 @@ export function stripTags(s = ""): string {
   return decodeEntities(s.replace(/<[^>]+>/g, "")).trim();
 }
 
+/** 주소로 보아 사이트 공통 그림(로고·기본 공유 이미지)인 것 */
+export function isGenericImage(url?: string): boolean {
+  if (!url) return false;
+  return /logo|favicon|og[_-]?(?:image|img|default)|default[_-]?(?:og|share|thumb|img)|share[_-]?(?:image|img)|sns[_-]?(?:image|img)|meta[_-]?image|apple-touch|\/common\//i.test(url);
+}
+
 function toRaw(items: BraveWebItem[] | undefined, source: RawResult["source"]): RawResult[] {
   return (items ?? [])
     .filter((i) => i.url && i.title)
@@ -34,7 +40,8 @@ function toRaw(items: BraveWebItem[] | undefined, source: RawResult["source"]): 
       extraSnippets: i.extra_snippets?.map((s) => stripTags(s)),
       siteName: i.profile?.name,
       age: i.age,
-      thumbnail: i.thumbnail?.src,
+      // 사이트 로고·공유용 기본 그림은 본문과 상관없으니 받지 않음
+      thumbnail: i.thumbnail?.logo || isGenericImage(i.thumbnail?.original) ? undefined : i.thumbnail?.src,
       source,
     }));
 }
