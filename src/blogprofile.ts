@@ -58,7 +58,32 @@ async function fetchProfile(id: string): Promise<Profile> {
   return parseBlogHome((await res.text()).slice(0, 300000));
 }
 
+const keyOf = (id: string) => `bp:v2:${id}`;
+
+/** 기억해 둔 프로필, 없으면 네이버에서 받아 기억 (약 0.8초) */
+export async function getProfile(env: Env, id: string): Promise<Profile | null> {
+  try {
+    const hit = env.CACHE ? await env.CACHE.get<Profile>(keyOf(id), "json") : null;
+    if (hit) return hit;
+  } catch {}
+  let p: Profile;
+  try {
+    p = await fetchProfile(id);
+  } catch {
+    return null; // 이번엔 못 받음 — 기억하지 않고 다음에 다시
+  }
+  if (env.CACHE) {
+    try {
+      // 사진을 찾았으면 30일, 못 찾았으면 하루만 기억하고 다시 시도
+      await env.CACHE.put(keyOf(id), JSON.stringify(p), { expirationTtl: p.avatar ? 30 * 86400 : 86400 });
+    } catch {}
+  }
+  return p;
+}
+
+/** 검색 화면: 기억해 둔 프로필만 바로 붙인다 (처음 보는 블로그는 화면의 /bp/{아이디} 사진이 받아 옴 — 화면을 기다리게 하지 않음) */
 export async function attachBlogProfiles(env: Env, results: SearchResult[], bg?: Background): Promise<void> {
+  if (!env.CACHE) return;
   const byId = new Map<string, SearchResult[]>();
   for (const r of results) {
     const id = naverBlogId(r.url);
@@ -66,31 +91,15 @@ export async function attachBlogProfiles(env: Env, results: SearchResult[], bg?:
   }
   if (!byId.size) return;
   await withinBudget(
-    [...byId].slice(0, 12).map(async ([id, rs]) => {
-      const key = `bp:v2:${id}`;
+    [...byId].slice(0, 15).map(async ([id, rs]) => {
       let p: Profile | null = null;
       try {
-        p = env.CACHE ? await env.CACHE.get<Profile>(key, "json") : null;
+        p = await env.CACHE!.get<Profile>(keyOf(id), "json");
       } catch {}
-      if (!p) {
-        try {
-          p = await fetchProfile(id);
-        } catch {
-          return; // 이번엔 못 받음 — 기억하지 않고 다음에 다시
-        }
-        if (env.CACHE) {
-          try {
-            // 사진을 찾았으면 30일, 못 찾았으면 하루만 기억하고 다시 시도
-            await env.CACHE.put(key, JSON.stringify(p), { expirationTtl: p.avatar ? 30 * 86400 : 86400 });
-          } catch {}
-        }
-      }
-      for (const r of rs) {
-        if (!p.avatar && !p.name) continue;
-        r.blog = { ...r.blog, name: r.blog?.name ?? p.name, avatar: p.avatar ?? r.blog?.avatar };
-      }
+      if (!p || (!p.avatar && !p.name)) return;
+      for (const r of rs) r.blog = { ...r.blog, name: r.blog?.name ?? p.name, avatar: p.avatar ?? r.blog?.avatar };
     }),
-    400,
+    300,
     bg,
   );
 }

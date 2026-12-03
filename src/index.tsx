@@ -3,7 +3,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { runSearchFor } from "./search";
 import { koreanizeNames, learnNames } from "./sitenames";
 import { attachWikiCards } from "./wiki";
-import { attachBlogProfiles } from "./blogprofile";
+import { attachBlogProfiles, getProfile } from "./blogprofile";
 import { probeSources } from "./diag";
 import { searchPlaces, type Place } from "./places";
 import { pickSongs, searchMusic, songsFromWeb, type Song } from "./music";
@@ -218,6 +218,16 @@ app.get("/api/music-check", async (c) => {
 });
 
 app.get("/healthz", (c) => c.text("ok"));
+
+/** 네이버 블로그 주인 프로필 사진 (검색 화면의 아이콘) — 사진 주소로 보내 줌 */
+app.get("/bp/:id", async (c) => {
+  const id = c.req.param("id");
+  const fallback = "https://icons.duckduckgo.com/ip3/blog.naver.com.ico";
+  if (!/^[\w-]{2,40}$/.test(id)) return c.redirect(fallback, 302);
+  const p = await getProfile(c.env, id);
+  c.header("Cache-Control", p ? "public, max-age=86400" : "no-store");
+  return c.redirect(p?.avatar ?? fallback, 302);
+});
 
 export default {
   fetch: app.fetch,

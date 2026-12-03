@@ -1,3 +1,4 @@
+import { naverBlogId } from "../blogprofile";
 import { MUSIC_SCRIPT } from "./musicscript";
 import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
@@ -451,6 +452,8 @@ export function ResultsPage(props: {
                     <b aria-hidden="true">{(r.blog?.name ?? r.siteName ?? r.hostname.replace(/^www\./, "")).slice(0, 1).toUpperCase()}</b>
                     {r.blog?.avatar ? (
                       <img class="avatar" src={r.blog.avatar} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />
+                    ) : naverBlogId(r.url) ? (
+                      <img class="avatar" src={`/bp/${naverBlogId(r.url)}`} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />
                     ) : (
                       <img src={favicon(r.hostname)} alt="" loading="lazy" onerror="this.remove()" />
                     )}
