@@ -2,7 +2,7 @@
  * 음악 검색 — 애플 iTunes 검색 (키 없음, 무료): 곡·가수·앨범·표지·30초 미리 듣기
  * 노래·가수를 찾는 검색일 때만 결과 맨 위에 '음악' 묶음으로. 가사는 저작권 때문에 벅스 가사 화면으로 연결.
  */
-import type { Env } from "./types";
+import type { Env, SearchResult } from "./types";
 
 export interface Song {
   title: string;
@@ -43,7 +43,7 @@ export function isMusicQuery(query: string, songs: Song[]): boolean {
 }
 
 export async function searchMusic(env: Env, query: string): Promise<Song[]> {
-  const key = `music:v1:${query.toLowerCase()}`;
+  const key = `music:v2:${query.toLowerCase()}`;
   try {
     const hit = env.CACHE ? await env.CACHE.get<Song[]>(key, "json") : null;
     if (hit) return hit;
@@ -69,13 +69,49 @@ export async function searchMusic(env: Env, query: string): Promise<Song[]> {
       appleUrl: i.trackViewUrl,
     });
   }
-  const out = isMusicQuery(query, songs) ? songs.filter((s) => overlap(query, `${s.title} ${s.artist}`) >= 0.5).slice(0, 4) : [];
+  // 후보를 그대로 기억해 두고, 보여 줄지는 웹 결과와 함께 판단 (pickSongs)
+  const out = songs.slice(0, 8);
   if (env.CACHE) {
     try {
       await env.CACHE.put(key, JSON.stringify(out), { expirationTtl: 86400 });
     } catch {}
   }
   return out;
+}
+
+/** 멜론·지니·벅스 곡 페이지 결과에서 곡 정보 뽑기 ('이 바보야/정승환', '이 바보야 - 정승환') */
+export function songsFromWeb(results: SearchResult[]): Song[] {
+  const out: Song[] = [];
+  for (const r of results) {
+    if (!/(^|\.)(melon\.com|genie\.co\.kr|bugs\.co\.kr|vibe\.naver\.com|flo\.com)$/.test(r.hostname)) continue;
+    if (!/song|track|songinfo|detail/i.test(r.url)) continue;
+    const t = r.title.replace(/\s*[|:]\s*(멜론|지니|벅스|Melon|genie|Bugs).*$/i, "").trim();
+    const m = t.match(/^(.+?)\s*(?:\/|\s-\s)\s*(.+)$/);
+    if (!m) continue;
+    out.push({ title: m[1].trim(), artist: m[2].trim(), album: "", art: r.thumbnail });
+  }
+  return out;
+}
+
+/**
+ * 보여 줄 곡 고르기: iTunes 후보 + 웹(멜론·지니·벅스 곡 페이지)에서 뽑은 곡
+ * 웹에 곡 페이지가 있으면 음악 검색으로 보고 기준을 낮춤 (가수 이름이 영어로 된 iTunes 곡도 잡히게)
+ */
+export function pickSongs(query: string, itunes: Song[], web: Song[]): Song[] {
+  const musicy = web.length > 0 || isMusicQuery(query, itunes);
+  if (!musicy) return [];
+  const min = web.length > 0 ? 0.4 : 0.5;
+  const out: Song[] = [];
+  const seen = new Set<string>();
+  const add = (s: Song) => {
+    const k = clean(s.title);
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(s);
+  };
+  for (const s of itunes) if (overlap(query, `${s.title} ${s.artist}`) >= min || web.some((w) => clean(w.title) === clean(s.title))) add(s);
+  for (const s of web) add(s);
+  return out.slice(0, 4);
 }
 
 /** 음악 사이트로 바로 가는 주소 (곡 제목 + 가수) */

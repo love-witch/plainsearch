@@ -4,7 +4,7 @@ import { runSearchFor } from "./search";
 import { koreanizeNames, learnNames } from "./sitenames";
 import { attachWikiCards } from "./wiki";
 import { searchPlaces, type Place } from "./places";
-import { searchMusic, type Song } from "./music";
+import { pickSongs, searchMusic, songsFromWeb, type Song } from "./music";
 import { logSearch, popularQueries, pruneLogs, purgeWithdrawn } from "./db";
 import { getWeather } from "./weather";
 import { AboutPage, ContactPage, DocPage, HomePage, LeavePage, MessagePage, ResultsPage } from "./ui/pages";
@@ -135,7 +135,7 @@ app.get("/search", async (c) => {
     const [side, me, unknownHosts, , places, songs] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all), attachWikiCards(c.env, all, bg), placesP, musicP]);
     if (unknownHosts.length) c.executionCtx.waitUntil(learnNames(c.env, unknownHosts));
     c.header("Cache-Control", "private, max-age=60");
-    return c.html(page(<ResultsPage data={data} active={active} side={side} places={places} songs={songs} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));
+    return c.html(page(<ResultsPage data={data} active={active} side={side} places={places} songs={pickSongs(data.query, songs, songsFromWeb(all))} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));
   } catch (e) {
     console.error(e);
     const empty = { query: q, sections: {}, hidden: 0, hiddenItems: [], rawCount: 0, cached: false, page: 1, more: false };
@@ -178,6 +178,20 @@ app.get("/faq", (c) => c.redirect("/account-guide", 301));
 app.get("/support", (c) => c.redirect("/contact", 301));
 app.get("/about", async (c) => c.html(page(<AboutPage loggedIn={!!(await currentAccount(c))} />)));
 app.get("/contact", async (c) => c.html(page(<ContactPage loggedIn={!!(await currentAccount(c))} />)));
+
+/** 점검용: iTunes 곡 검색이 되는지 (캐시 안 씀) */
+app.get("/api/music-check", async (c) => {
+  const q = c.req.query("q") ?? "아이유";
+  try {
+    const params = new URLSearchParams({ term: q, country: "KR", media: "music", entity: "song", limit: "3", lang: "ko_kr" });
+    const t = Date.now();
+    const res = await fetch(`https://itunes.apple.com/search?${params}`, { signal: AbortSignal.timeout(3000) });
+    const body = res.ok ? ((await res.json()) as { resultCount?: number; results?: { trackName?: string; artistName?: string }[] }) : null;
+    return c.json({ status: res.status, ms: Date.now() - t, count: body?.resultCount ?? 0, sample: body?.results?.map((r) => `${r.trackName} / ${r.artistName}`) });
+  } catch (e) {
+    return c.json({ error: String(e) }, 502);
+  }
+});
 
 app.get("/healthz", (c) => c.text("ok"));
 
