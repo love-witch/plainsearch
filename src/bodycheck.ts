@@ -85,7 +85,7 @@ export function extractBlogMeta(html: string): BlogMeta {
     ...meta("article:author"),
     ...meta("author"),
   ]);
-  const avatar = pick(html, [...meta("naver:blog:profile_image"), /"profileImage(?:Url)?"\s*:\s*"(https?:[^"]{1,200})"/], 300);
+  const avatar = pick(html, [...meta("naver:blog:profile_image"), /"profileImage(?:Url)?"\s*:\s*"(https?:[^"]{1,200})"/, /(https:\/\/blogpfthumb-phinf\.pstatic\.net\/[^"'\s)<>]{4,200})/], 300);
   const generic = /^(네이버 ?블로그|naver blog|티스토리|tistory|브런치|brunch)$/i;
   return {
     name: name && !generic.test(name) ? name : undefined,

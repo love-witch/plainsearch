@@ -3,6 +3,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { runSearchFor } from "./search";
 import { koreanizeNames, learnNames } from "./sitenames";
 import { attachWikiCards } from "./wiki";
+import { attachBlogProfiles } from "./blogprofile";
 import { probeSources } from "./diag";
 import { searchPlaces, type Place } from "./places";
 import { pickSongs, searchMusic, songsFromWeb, type Song } from "./music";
@@ -146,7 +147,7 @@ app.get("/search", async (c) => {
     );
     // 사이트 이름을 한글로 (모르는 사이트는 뒤에서 배워 두고 다음 검색부터)
     const all = Object.values(data.sections).flatMap((l) => l ?? []);
-    const [side, me, unknownHosts, , places, songs, artist] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all), attachWikiCards(c.env, all, bg), placesP, musicP, artistP]);
+    const [side, me, unknownHosts, , places, songs, artist] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all), Promise.all([attachWikiCards(c.env, all, bg), attachBlogProfiles(c.env, all, bg)]), placesP, musicP, artistP]);
     if (unknownHosts.length) c.executionCtx.waitUntil(learnNames(c.env, unknownHosts));
     c.executionCtx.waitUntil(probeSources(c.env).catch(() => {}));
     c.header("Cache-Control", "private, max-age=60");
