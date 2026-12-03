@@ -5,6 +5,7 @@ import { koreanizeNames, learnNames } from "./sitenames";
 import { attachWikiCards } from "./wiki";
 import { attachBlogProfiles, getProfile } from "./blogprofile";
 import { saveDiag } from "./db";
+import { enrichSongs } from "./songmeta";
 import { probeSources } from "./diag";
 import { searchPlaces, type Place } from "./places";
 import { pickSongs, searchMusic, songsFromWeb, type Song } from "./music";
@@ -149,10 +150,13 @@ app.get("/search", async (c) => {
     // 사이트 이름을 한글로 (모르는 사이트는 뒤에서 배워 두고 다음 검색부터)
     const all = Object.values(data.sections).flatMap((l) => l ?? []);
     const [side, me, unknownHosts, , places, songs, artist] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all), Promise.all([attachWikiCards(c.env, all, bg), attachBlogProfiles(c.env, all, bg)]), placesP, musicP, artistP]);
+    // 곡: 원곡 먼저 고르고, 발매일·앨범(멜론·벅스 곡 페이지)과 들어 볼 유튜브 영상을 채움 (0.6초까지)
+    const picked = artist ? [] : pickSongs(data.query, songs, songsFromWeb(all), all.map((r) => `${r.title} ${r.description}`).join(" "));
+    if (picked.length) await enrichSongs(c.env, picked, all, bg);
     if (unknownHosts.length) c.executionCtx.waitUntil(learnNames(c.env, unknownHosts));
     c.executionCtx.waitUntil(probeSources(c.env).catch(() => {}));
     c.header("Cache-Control", "private, max-age=60");
-    return c.html(page(<ResultsPage data={data} active={active} side={side} places={places} artist={artist} songs={artist ? [] : pickSongs(data.query, songs, songsFromWeb(all), all.map((r) => `${r.title} ${r.description}`).join(" "))} mobile={/Mobi|Android|iPhone|iPad/i.test(c.req.header("user-agent") ?? "")} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));
+    return c.html(page(<ResultsPage data={data} active={active} side={side} places={places} artist={artist} songs={picked} mobile={/Mobi|Android|iPhone|iPad/i.test(c.req.header("user-agent") ?? "")} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));
   } catch (e) {
     console.error(e);
     const empty = { query: q, sections: {}, hidden: 0, hiddenItems: [], rawCount: 0, cached: false, page: 1, more: false };

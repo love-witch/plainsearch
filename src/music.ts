@@ -22,6 +22,8 @@ export interface Song {
   artistUrl?: string;
   /** 가수 사진 (Deezer) */
   artistPic?: string;
+  /** 검색 결과의 유튜브 영상 아이디 (애플 미리 듣기가 없을 때 들어 보기) */
+  youtube?: string;
   /** 검색 결과에서 찾은 실제 곡 페이지 (멜론·지니·벅스) */
   pages?: Partial<Record<"멜론" | "지니" | "벅스", string>>;
 }

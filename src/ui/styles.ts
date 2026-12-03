@@ -302,4 +302,7 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .hero-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .hero-links a{font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);color:var(--fg)}
 .hero-links a.hero-go{background:var(--g-chip);border-color:transparent;color:#1b1d29}
+
+.yt-box{position:relative;margin:10px 0;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#000}
+.yt-box iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 `;

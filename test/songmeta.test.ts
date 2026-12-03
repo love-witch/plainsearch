@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { findVideo, parseSongPage, youtubeId } from "../src/songmeta";
+describe("곡 페이지에서 발매일·앨범", () => {
+  it("멜론 모양 (dt/dd)", () => {
+    const html = `<dl class="list"><dt>앨범</dt><dd><a href="#">이 바보야</a></dd><dt>발매일</dt><dd>2021.02.04</dd><dt>장르</dt><dd>발라드</dd></dl>`;
+    expect(parseSongPage(html)).toMatchObject({ date: "2021.02.04.", album: "이 바보야", genre: "발라드" });
+  });
+  it("벅스 모양 (th/td + time)", () => {
+    const html = `<table><tr><th scope="row">앨범</th><td><a>Dear</a></td></tr><tr><th scope="row">발매일</th><td><time datetime="2019.6.3">2019.06.03</time></td></tr><tr><th>장르</th><td><a>발라드</a>, <a>국내</a></td></tr></table>`;
+    expect(parseSongPage(html)).toMatchObject({ date: "2019.06.03.", album: "Dear", genre: "발라드" });
+  });
+});
+describe("유튜브 영상", () => {
+  it("아이디", () => {
+    expect(youtubeId("https://www.youtube.com/watch?v=abcdefghijk")).toBe("abcdefghijk");
+    expect(youtubeId("https://youtu.be/abcdefghijk")).toBe("abcdefghijk");
+    expect(youtubeId("https://m.youtube.com/shorts/abcdefghijk")).toBe("abcdefghijk");
+  });
+  it("제목·가수가 맞는 영상만, 커버는 빼기", () => {
+    const res = [
+      { url: "https://www.youtube.com/watch?v=CCCCCCCCCCC", title: "이 바보야 (cover) - 김아무개" },
+      { url: "https://www.youtube.com/watch?v=AAAAAAAAAAA", title: "[MV] 정승환 - 이 바보야" },
+    ] as any;
+    expect(findVideo({ title: "이 바보야", artist: "정승환", album: "" }, res)).toBe("AAAAAAAAAAA");
+    expect(findVideo({ title: "이 바보야", artist: "소향", album: "" }, res)).toBeUndefined();
+  });
+});

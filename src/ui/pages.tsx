@@ -207,6 +207,18 @@ function MusicBlock(props: { songs: Song[]; mobile?: boolean }) {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
           </button>
         </div>
+      ) : top.youtube ? (
+        <div class="mu-player" data-art={top.art ?? ""}>
+          {top.art ? <img class="mu-p-art" src={top.art} alt="" crossorigin="anonymous" referrerpolicy="no-referrer" /> : null}
+          <div class="mu-p-text">
+            <div class="mu-p-title">{top.title}</div>
+            <div class="mu-p-artist">{top.artist}</div>
+            <span class="mu-p-badge">유튜브로 듣기</span>
+          </div>
+          <button type="button" class="sg-play big" data-yt={top.youtube} aria-label={`${top.title} 유튜브로 듣기`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+          </button>
+        </div>
       ) : null}
       <div class="mu-where">
         <div class="mu-svc">
@@ -262,6 +274,10 @@ function MusicBlock(props: { songs: Song[]; mobile?: boolean }) {
           </div>
           {s.preview ? (
             <button type="button" class="sg-play" data-src={s.preview} aria-label={`${s.title} 30초 미리 듣기`}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            </button>
+          ) : s.youtube ? (
+            <button type="button" class="sg-play" data-yt={s.youtube} aria-label={`${s.title} 유튜브로 듣기`}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
             </button>
           ) : null}

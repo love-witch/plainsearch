@@ -4,6 +4,10 @@
 export const MUSIC_SCRIPT = `(function(){
 var audio=null,cur=null;
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.sg-play');if(!b)return;
+if(b.dataset.yt){if(audio){audio.pause();cur&&cur.classList.remove('on');cur=null}
+var box=b.closest('.mu-player')||b.closest('.song'),old=document.querySelector('.yt-box');if(old)old.remove();
+var f=document.createElement('div');f.className='yt-box';f.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(b.dataset.yt)+'?autoplay=1&playsinline=1" title="유튜브" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+box.insertAdjacentElement('afterend',f);return}
 if(cur===b){audio.pause();b.classList.remove('on');cur=null;return}
 if(audio){audio.pause();cur&&cur.classList.remove('on')}
 audio=new Audio(b.dataset.src);audio.play().catch(function(){});b.classList.add('on');cur=b;
@@ -66,12 +70,12 @@ function fillRow(row){return song(row.dataset.t,row.dataset.a,1).then(function(r
 var sub=row.querySelector('.sg-sub');if(sub&&!row.dataset.al&&r.collectionName)sub.textContent+=' · '+albumName(r.collectionName);
 if(sub&&!row.dataset.y&&r.releaseDate)sub.textContent+=' · '+r.releaseDate.slice(0,4);
 var a=row.querySelector('span.sg-art');if(a&&r.artworkUrl100)a.outerHTML='<img class="sg-art" src="'+esc(art(r.artworkUrl100,100))+'" alt="">';
-if(!row.querySelector('.sg-play')&&r.previewUrl)row.insertAdjacentHTML('beforeend',playBtn(r))})}
+var yb=row.querySelector('.sg-play[data-yt]');if(yb&&r.previewUrl){yb.remove()}if(!row.querySelector('.sg-play')&&r.previewUrl)row.insertAdjacentHTML('beforeend',playBtn(r))})}
 function fillArtist(box){var name=box.dataset.artist;if(!name)return;
 var top=box.querySelector('.ar-top');
 var pS=it('entity=song&attribute=artistTerm&limit=50&lang=ko_kr&term='+encodeURIComponent(name)).then(function(l){return l.filter(function(r){return byArtist(r,name)})});
 pS.then(function(l){if(!top)return;var rows=top.querySelectorAll('.song');
-if(rows.length){rows.forEach(function(row){var r=find(l,row.dataset.t,name);if(!r)return;if(!row.querySelector('.sg-play')&&r.previewUrl)row.insertAdjacentHTML('beforeend',playBtn(r));
+if(rows.length){rows.forEach(function(row){var r=find(l,row.dataset.t,name);if(!r)return;var yb=row.querySelector('.sg-play[data-yt]');if(yb&&r.previewUrl){yb.remove()}if(!row.querySelector('.sg-play')&&r.previewUrl)row.insertAdjacentHTML('beforeend',playBtn(r));
 var a=row.querySelector('span.sg-art');if(a&&r.artworkUrl100)a.outerHTML='<img class="sg-art" src="'+esc(art(r.artworkUrl100,100))+'" alt="">'});return}
 var seen={},pick=[];l.forEach(function(r){var k=norm(r.trackName);if(!k||seen[k]||pick.length>=5)return;seen[k]=1;pick.push(r)});if(!pick.length)return;
 top.innerHTML='<h3 class="ar-sub">대표곡</h3>'+pick.map(function(r,i){return '<article class="song"><span class="ar-rank">'+(i+1)+'</span><img class="sg-art" src="'+esc(art(r.artworkUrl100,100))+'" alt="" loading="lazy"><div class="sg-text"><a class="sg-title" href="'+esc(r.trackViewUrl)+'" rel="noopener noreferrer">'+esc(r.trackName)+'</a><div class="sg-sub">'+esc(albumName(r.collectionName))+(r.releaseDate?' · '+r.releaseDate.slice(0,4):'')+'</div></div>'+(r.previewUrl?playBtn(r):'')+'</article>'}).join('')});
