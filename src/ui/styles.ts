@@ -70,7 +70,9 @@ html[data-theme="dark"] .blob{opacity:.28}
 .results-page .bar{padding:6px 0 0}
 .bar-in{max-width:1140px;margin:0 auto;padding:0 20px}
 .results-page .bar .search{max-width:760px}
-.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:12px 20px 10px;max-width:1140px;margin:0 auto}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 20px 10px;max-width:1140px;margin:0 auto}
+.results-page .bar{box-shadow:0 1px 0 var(--line)}
+.results-page .search form{height:48px;padding-left:20px}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:var(--chip-h);display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:400;white-space:nowrap}
 .chip.on{border-color:transparent;background:var(--g-chip);color:#1b1d29}
@@ -159,4 +161,14 @@ section.sec{margin:0 0 26px}
 .contact-box span{width:56px;color:var(--muted);font-size:13px}
 .contact-box b{font-weight:500}
 .contact-box em{font-style:normal;color:var(--muted);font-size:12px}
+/* 검색어 굵게 · 더 찾아보기 */
+.item h3 .hl{font-weight:600}
+.item p .hl{font-weight:600;color:var(--fg)}
+.item p{-webkit-line-clamp:3}
+.meta a{color:var(--muted);text-decoration:none}
+.meta a:hover{text-decoration:underline}
+.more-q{margin:28px 0 8px}
+.more-q h2{font-size:13px;font-weight:400;color:var(--muted);margin:0 0 10px}
+.more-q div{display:flex;flex-wrap:wrap;gap:6px}
+@media (min-width:1001px){.more-q{display:none}}
 `;

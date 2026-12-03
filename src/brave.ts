@@ -1,3 +1,4 @@
+import { decodeEntities } from "./format";
 import type { RawResult } from "./types";
 
 const ENDPOINT = "https://api.search.brave.com/res/v1/web/search";
@@ -19,14 +20,7 @@ interface BraveResponse {
 
 /** HTML 태그(<strong> 등)와 엔티티를 걷어 낸다 */
 export function stripTags(s = ""): string {
-  return s
-    .replace(/<[^>]+>/g, "")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .trim();
+  return decodeEntities(s.replace(/<[^>]+>/g, "")).trim();
 }
 
 function toRaw(items: BraveWebItem[] | undefined, source: RawResult["source"]): RawResult[] {

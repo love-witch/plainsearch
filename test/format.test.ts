@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { cleanTitle, decodeEntities, relativeAge, splitHighlight } from "../src/format";
+
+describe("결과 다듬기", () => {
+  it("문자 코드를 글자로", () => {
+    expect(decodeEntities("공개되는 &#x27;사마귀&#x27;는 &quot;A&quot; &amp; B")).toBe(`공개되는 '사마귀'는 "A" & B`);
+  });
+  it("제목 끝 사이트 이름 떼기", () => {
+    expect(cleanTitle("넷플릭스 초기대작인데...오늘 드디어 공개되는 19금 '한국 영화' | 위키트리", "Wikitree")).toBe("넷플릭스 초기대작인데...오늘 드디어 공개되는 19금 '한국 영화'");
+    expect(cleanTitle("사마귀 (2025년 영화) - 위키백과, 우리 모두의 백과사전", "Wikipedia")).toBe("사마귀 (2025년 영화)");
+    expect(cleanTitle("짧은 - 제목")).toBe("짧은 - 제목");
+  });
+  it("최근 날짜는 n일 전", () => {
+    const now = Date.UTC(2026, 11, 3, 3);
+    expect(relativeAge("2026년 11월 27일", now)).toBe("6일 전");
+    expect(relativeAge("2025년 9월 26일", now)).toBe("2025년 9월 26일");
+  });
+  it("검색어 굵게 조각", () => {
+    expect(splitHighlight("영화 '사마귀' 리뷰", "사마귀 영화")).toEqual([["영화", true], [" '", false], ["사마귀", true], ["' 리뷰", false]]);
+  });
+});

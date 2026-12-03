@@ -4,6 +4,7 @@ import { CSS } from "./styles";
 import { SECTIONS, SECTION_LABELS, type SearchResponse, type Section } from "../types";
 import type { Weather } from "../weather";
 import { BUSINESS } from "../legal";
+import { cleanTitle, decodeEntities, relativeAge, splitHighlight } from "../format";
 
 /** 통합 계정 창구 (약관·개인정보처리방침·탈퇴) */
 const HUB = "https://plainhop.com";
@@ -146,6 +147,11 @@ export function HomePage(props: { loggedIn?: boolean } = {}) {
   );
 }
 
+/** 검색어를 굵게 (네이버처럼) */
+function Hl(props: { text: string; q: string }) {
+  return <>{splitHighlight(props.text, props.q).map(([t, on]) => (on ? <b class="hl">{t}</b> : t))}</>;
+}
+
 function favicon(host: string) {
   return `https://icons.duckduckgo.com/ip3/${host}.ico`;
 }
@@ -162,10 +168,6 @@ export function ResultsPage(props: {
   const q = encodeURIComponent(data.query);
   const shown = SECTIONS.filter((s) => (active === "all" || active === s) && data.sections[s]?.length);
   const total = SECTIONS.reduce((n, s) => n + (data.sections[s]?.length ?? 0), 0);
-  // 썸네일이 있는 결과를 모아 맨 위 이미지 줄로 보여 준다 (전체 보기일 때만)
-  const strip = active === "all"
-    ? SECTIONS.flatMap((s) => data.sections[s] ?? []).filter((r) => r.thumbnail).slice(0, 10)
-    : [];
   return (
     <Layout title={`${data.query} - 플레인서치`} bodyClass="results-page" loggedIn={props.loggedIn}>
       <Top loggedIn={props.loggedIn} />
@@ -173,7 +175,6 @@ export function ResultsPage(props: {
         <div class="bar-in">
           <SearchBox q={data.query} section={active} />
         </div>
-      </div>
       <nav class="chips" aria-label="섹션">
         <a class={`chip ${active === "all" ? "on" : ""}`} href={`/search?q=${q}`}>전체</a>
         {SECTIONS.map((s) => (
@@ -182,20 +183,12 @@ export function ResultsPage(props: {
           </a>
         ))}
       </nav>
+      </div>
       <div class="layout">
       <div class="wrap">
         <p class="meta">
-          결과 {total}개 · 걸러 낸 결과 {data.hidden}개{data.cached ? " · 캐시" : ""}
+          결과 {total}개 · <a href={`/search?q=${q}&debug=1`}>광고 등 {data.hidden}개 걸러 냄 ›</a>
         </p>
-        {strip.length >= 3 ? (
-          <div class="strip" aria-label="이미지">
-            {strip.map((r) => (
-              <a href={r.url} rel="noopener noreferrer" title={r.title}>
-                <img src={r.thumbnail} alt={r.title} loading="lazy" onerror="this.parentNode.remove()" />
-              </a>
-            ))}
-          </div>
-        ) : null}
         {props.error ? <p class="empty">{props.error}</p> : null}
         {!props.error && shown.length === 0 ? <p class="empty">보여 드릴 결과가 없어요.</p> : null}
         {shown.map((s) => (
@@ -208,11 +201,11 @@ export function ResultsPage(props: {
                     <div class="host">
                       <img src={favicon(r.hostname)} alt="" loading="lazy" onerror="this.remove()" />
                       <span>{r.siteName ?? r.hostname}</span>
-                      {r.age ? <span>· {r.age}</span> : null}
+                      {r.age ? <span>· {relativeAge(r.age)}</span> : null}
                     </div>
-                    <h3>{r.title}</h3>
+                    <h3><Hl text={cleanTitle(r.title, r.siteName)} q={data.query} /></h3>
                   </a>
-                  <p>{r.description}</p>
+                  <p><Hl text={decodeEntities(r.description)} q={data.query} /></p>
                 </div>
                 {r.thumbnail ? (
                   <a class="thumb" href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
@@ -233,9 +226,17 @@ export function ResultsPage(props: {
               </article>
             ))}
           </section>
-        ) : (
-          <p class="meta"><a href={`/search?q=${q}&debug=1`}>걸러 낸 결과 보기</a></p>
-        )}
+        ) : null}
+        {props.side?.popular.length ? (
+          <section class="more-q">
+            <h2>다른 사람들이 찾는 검색어</h2>
+            <div>
+              {props.side.popular.filter((p) => p !== data.query.toLowerCase()).slice(0, 8).map((p) => (
+                <a class="chip" href={`/search?q=${encodeURIComponent(p)}`}>{p}</a>
+              ))}
+            </div>
+          </section>
+        ) : null}
         <p class="foot">
           웹 검색 결과 제공: <a href="https://search.brave.com" rel="noopener">Brave Search</a>
         </p>
