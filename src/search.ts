@@ -118,6 +118,23 @@ export async function runSearchFor(
     if (stop) break;
     bravePage += pages.length;
   }
+  // 큰 검색어(삼성전자 등)는 앞쪽 결과가 공식·뉴스로 꽉 차서 블로그가 안 나옴 →
+  // 개인경험 탭에서 모자라면 '후기'·'블로그'를 붙인 검색에서 개인경험 글을 더 모은다 (검색어 표시는 그대로)
+  if (section === "experience" && collected.length < need) {
+    const extra = await Promise.allSettled(
+      [`${query} 후기`, `${query} 블로그`].flatMap((q2) => [1, 2].map((p) => runSearch(env, q2, p, bg))),
+    );
+    for (const g of extra) {
+      if (g.status !== "fulfilled") continue;
+      for (const it of g.value.sections.experience ?? []) {
+        if (seen.has(it.url)) continue;
+        seen.add(it.url);
+        collected.push(it);
+      }
+      hidden += g.value.hidden;
+      hiddenItems.push(...g.value.hiddenItems);
+    }
+  }
   const list = collected.slice((page - 1) * PER_PAGE, page * PER_PAGE);
   return {
     query,

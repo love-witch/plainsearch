@@ -644,9 +644,6 @@ export function ResultsPage(props: {
             </div>
           </section>
         ) : null}
-        <p class="foot">
-          웹 검색 결과 제공: <a href="https://search.brave.com" rel="noopener">Brave Search</a>
-        </p>
       </div>
       <aside class="side" aria-label="사이드">
         {props.loggedIn ? (
