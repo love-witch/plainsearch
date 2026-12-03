@@ -113,7 +113,7 @@ app.get("/search", async (c) => {
             return [] as Song[];
           });
           c.executionCtx.waitUntil(full);
-          return Promise.race([full, new Promise<Song[]>((r) => setTimeout(() => r([]), 800))]);
+          return Promise.race([full, new Promise<Song[]>((r) => setTimeout(() => r([]), 1000))]);
         })()
       : Promise.resolve([]);
   try {
@@ -182,15 +182,23 @@ app.get("/contact", async (c) => c.html(page(<ContactPage loggedIn={!!(await cur
 /** 점검용: iTunes 곡 검색이 되는지 (캐시 안 씀) */
 app.get("/api/music-check", async (c) => {
   const q = c.req.query("q") ?? "아이유";
-  try {
-    const params = new URLSearchParams({ term: q, country: "KR", media: "music", entity: "song", limit: "3", lang: "ko_kr" });
+  const probe = async (url: string, pick: (j: any) => string[]) => {
     const t = Date.now();
-    const res = await fetch(`https://itunes.apple.com/search?${params}`, { signal: AbortSignal.timeout(3000) });
-    const body = res.ok ? ((await res.json()) as { resultCount?: number; results?: { trackName?: string; artistName?: string }[] }) : null;
-    return c.json({ status: res.status, ms: Date.now() - t, count: body?.resultCount ?? 0, sample: body?.results?.map((r) => `${r.trackName} / ${r.artistName}`) });
-  } catch (e) {
-    return c.json({ error: String(e) }, 502);
-  }
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
+      const j = res.ok ? await res.json() : null;
+      return { status: res.status, ms: Date.now() - t, sample: j ? pick(j).slice(0, 3) : [] };
+    } catch (e) {
+      return { error: String(e), ms: Date.now() - t };
+    }
+  };
+  const [itunes, deezer] = await Promise.all([
+    probe(`https://itunes.apple.com/search?${new URLSearchParams({ term: q, country: "KR", media: "music", entity: "song", limit: "3" })}`,
+      (j) => (j.results ?? []).map((r: any) => `${r.trackName} / ${r.artistName} / ${r.collectionName} / ${r.releaseDate}`)),
+    probe(`https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=3`,
+      (j) => (j.data ?? []).map((r: any) => `${r.title} / ${r.artist?.name} / ${r.album?.title} / 미리듣기 ${r.preview ? "있음" : "없음"}`)),
+  ]);
+  return c.json({ q, itunes, deezer });
 });
 
 app.get("/healthz", (c) => c.text("ok"));

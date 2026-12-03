@@ -19,6 +19,10 @@ export interface Song {
   albumKind?: string;
   albumUrl?: string;
   artistUrl?: string;
+  /** 가수 사진 (Deezer) */
+  artistPic?: string;
+  /** 검색 결과에서 찾은 실제 곡 페이지 (멜론·지니·벅스) */
+  pages?: Partial<Record<"멜론" | "지니" | "벅스", string>>;
 }
 
 interface ITunesItem {
@@ -53,29 +57,19 @@ export function isMusicQuery(query: string, songs: Song[]): boolean {
   return songs.slice(0, 3).some((s) => overlap(query, `${s.title} ${s.artist}`) >= 0.75);
 }
 
-export async function searchMusic(env: Env, query: string): Promise<Song[]> {
-  const key = `music:v3:${query.toLowerCase()}`; // v3: 발매일·장르·앨범 종류
-  try {
-    const hit = env.CACHE ? await env.CACHE.get<Song[]>(key, "json") : null;
-    if (hit) return hit;
-  } catch {}
+async function fromITunes(query: string): Promise<Song[]> {
   const params = new URLSearchParams({ term: query, country: "KR", media: "music", entity: "song", limit: "12", lang: "ko_kr" });
-  const res = await fetch(`https://itunes.apple.com/search?${params}`, { signal: AbortSignal.timeout(1500) });
+  const res = await fetch(`https://itunes.apple.com/search?${params}`, { signal: AbortSignal.timeout(2500) });
   if (!res.ok) throw new Error(`iTunes ${res.status}`);
   const items = ((await res.json()) as { results?: ITunesItem[] }).results ?? [];
-  const seen = new Set<string>();
-  const songs: Song[] = [];
-  for (const i of items) {
-    if (!i.trackName || !i.artistName) continue;
-    const k = clean(`${i.trackName}|${i.artistName}`).replace(/feat.*$/, "");
-    if (seen.has(k)) continue;
-    seen.add(k);
-    songs.push({
-      title: i.trackName,
-      artist: i.artistName,
+  return items
+    .filter((i) => i.trackName && i.artistName)
+    .map((i) => ({
+      title: i.trackName!,
+      artist: i.artistName!,
       album: (i.collectionName ?? "").replace(/\s*-\s*(Single|EP)$/i, ""),
       year: i.releaseDate?.slice(0, 4),
-      art: i.artworkUrl100?.replace(/100x100bb/, "200x200bb"),
+      art: i.artworkUrl100?.replace(/100x100bb/, "300x300bb"),
       preview: i.previewUrl,
       appleUrl: i.trackViewUrl,
       date: i.releaseDate ? `${i.releaseDate.slice(0, 10).replace(/-/g, ".")}.` : undefined,
@@ -83,16 +77,88 @@ export async function searchMusic(env: Env, query: string): Promise<Song[]> {
       albumKind: /- (Single|EP)$/i.test(i.collectionName ?? "") || (i.trackCount ?? 99) <= 4 ? "싱글/EP" : "정규",
       albumUrl: i.collectionViewUrl,
       artistUrl: i.artistViewUrl,
-    });
-  }
-  // 후보를 그대로 기억해 두고, 보여 줄지는 웹 결과와 함께 판단 (pickSongs)
-  const out = songs.slice(0, 8);
-  if (env.CACHE) {
+    }));
+}
+
+interface DeezerTrack {
+  id: number;
+  title: string;
+  preview?: string;
+  link?: string;
+  artist?: { name?: string; picture_medium?: string; link?: string };
+  album?: { id?: number; title?: string; cover_medium?: string; link?: string };
+}
+
+/** Deezer (키 없음): 미리 듣기·앨범·표지·가수 사진. 대표곡은 발매일·앨범 종류까지 */
+async function fromDeezer(query: string): Promise<Song[]> {
+  const res = await fetch(`https://api.deezer.com/search?q=${encodeURIComponent(query)}&limit=12`, { signal: AbortSignal.timeout(2500) });
+  if (!res.ok) throw new Error(`Deezer ${res.status}`);
+  const items = ((await res.json()) as { data?: DeezerTrack[] }).data ?? [];
+  const songs: Song[] = items
+    .filter((t) => t.title && t.artist?.name)
+    .map((t) => ({
+      title: t.title,
+      artist: t.artist!.name!,
+      album: t.album?.title ?? "",
+      art: t.album?.cover_medium,
+      preview: t.preview || undefined,
+      artistPic: t.artist?.picture_medium,
+      artistUrl: t.artist?.link,
+      albumUrl: t.album?.link,
+      _albumId: t.album?.id,
+    } as Song & { _albumId?: number }));
+  // 대표곡 앨범의 발매일·종류
+  const top = songs[0] as (Song & { _albumId?: number }) | undefined;
+  if (top?._albumId) {
     try {
-      await env.CACHE.put(key, JSON.stringify(out), { expirationTtl: 86400 });
+      const a = (await (await fetch(`https://api.deezer.com/album/${top._albumId}`, { signal: AbortSignal.timeout(1500) })).json()) as {
+        release_date?: string;
+        record_type?: string;
+        genres?: { data?: { name?: string }[] };
+      };
+      if (a.release_date) {
+        top.date = `${a.release_date.replace(/-/g, ".")}.`;
+        top.year = a.release_date.slice(0, 4);
+      }
+      if (a.record_type) top.albumKind = a.record_type === "album" ? "정규" : "싱글/EP";
+      top.genre ??= a.genres?.data?.[0]?.name;
     } catch {}
   }
-  return out;
+  return songs.map(({ _albumId, ...s }: Song & { _albumId?: number }) => s);
+}
+
+/** 두 곳(iTunes·Deezer)을 함께 물어 같은 곡은 합침 (한쪽이 막혀도 다른 쪽으로) */
+export async function searchMusic(env: Env, query: string): Promise<Song[]> {
+  const key = `music:v4:${query.toLowerCase()}`; // v4: iTunes + Deezer
+  try {
+    const hit = env.CACHE ? await env.CACHE.get<Song[]>(key, "json") : null;
+    if (hit) return hit;
+  } catch {}
+  const [it, dz] = await Promise.allSettled([fromITunes(query), fromDeezer(query)]);
+  if (it.status === "rejected") console.error("music itunes", String(it.reason));
+  if (dz.status === "rejected") console.error("music deezer", String(dz.reason));
+  const a = it.status === "fulfilled" ? it.value : [];
+  const b = dz.status === "fulfilled" ? dz.value : [];
+  const out: Song[] = [];
+  const byKey = new Map<string, Song>();
+  for (const s of [...a, ...b]) {
+    const k = clean(s.title).replace(/feat.*$/, "");
+    const have = byKey.get(k);
+    if (have) {
+      // 빈 칸만 채움
+      for (const f of ["album", "art", "preview", "date", "year", "genre", "albumKind", "artistPic"] as const) if (!have[f] && s[f]) (have as unknown as Record<string, unknown>)[f] = s[f];
+      continue;
+    }
+    byKey.set(k, s);
+    out.push(s);
+  }
+  const res = out.slice(0, 10);
+  if (env.CACHE && (a.length || b.length)) {
+    try {
+      await env.CACHE.put(key, JSON.stringify(res), { expirationTtl: 86400 });
+    } catch {}
+  }
+  return res;
 }
 
 /** 멜론·지니·벅스 곡 페이지 결과에서 곡 정보 뽑기 ('이 바보야/정승환', '이 바보야 - 정승환') */
@@ -104,7 +170,8 @@ export function songsFromWeb(results: SearchResult[]): Song[] {
     const t = r.title.replace(/\s*[|:]\s*(멜론|지니|벅스|Melon|genie|Bugs).*$/i, "").trim();
     const m = t.match(/^(.+?)\s*(?:\/|\s-\s)\s*(.+)$/);
     if (!m) continue;
-    out.push({ title: m[1].trim(), artist: m[2].trim(), album: "", art: r.thumbnail });
+    const svc = /melon/.test(r.hostname) ? "멜론" : /genie/.test(r.hostname) ? "지니" : /bugs/.test(r.hostname) ? "벅스" : null;
+    out.push({ title: m[1].trim(), artist: m[2].trim(), album: "", art: r.thumbnail, pages: svc ? { [svc]: r.url } : {} });
   }
   return out;
 }
@@ -121,9 +188,15 @@ export function pickSongs(query: string, itunes: Song[], web: Song[]): Song[] {
   const seen = new Set<string>();
   const add = (s: Song) => {
     const k = clean(s.title);
+    const same = out.find((o) => clean(o.title) === k);
+    if (same) {
+      same.pages = { ...(same.pages ?? {}), ...(s.pages ?? {}) };
+      same.art ??= s.art;
+      return;
+    }
     if (seen.has(k)) return;
     seen.add(k);
-    out.push(s);
+    out.push({ ...s, pages: { ...(s.pages ?? {}) } });
   };
   for (const s of itunes) if (overlap(query, `${s.title} ${s.artist}`) >= min || web.some((w) => clean(w.title) === clean(s.title))) add(s);
   for (const s of web) add(s);
@@ -131,14 +204,15 @@ export function pickSongs(query: string, itunes: Song[], web: Song[]): Song[] {
 }
 
 /** 음악 사이트로 바로 가는 주소 (곡 제목 + 가수) */
+/** 들을 수 있는 곳: 검색 결과에 실제 곡 페이지가 있으면 그 페이지로, 없으면 각 서비스 검색 화면으로 */
 export function musicLinks(s: Song): { label: string; href: string }[] {
   const q = encodeURIComponent(`${s.title} ${s.artist}`);
   return [
-    { label: "멜론", href: `https://www.melon.com/search/song/index.htm?q=${q}` },
-    { label: "지니", href: `https://www.genie.co.kr/search/searchSong?query=${q}` },
-    { label: "벅스", href: `https://music.bugs.co.kr/search/track?q=${q}` },
+    { label: "멜론", href: s.pages?.멜론 ?? `https://www.melon.com/search/total/index.htm?q=${q}` },
+    { label: "지니", href: s.pages?.지니 ?? `https://www.genie.co.kr/search/searchMain?query=${q}` },
+    { label: "벅스", href: s.pages?.벅스 ?? `https://music.bugs.co.kr/search/integrated?q=${q}` },
     { label: "스포티파이", href: `https://open.spotify.com/search/${q}` },
-    ...(s.appleUrl ? [{ label: "애플뮤직", href: s.appleUrl }] : []),
+    { label: "애플뮤직", href: s.appleUrl ?? `https://music.apple.com/kr/search?term=${q}` },
   ];
 }
 

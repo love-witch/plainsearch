@@ -34,3 +34,20 @@ describe("웹 결과로 곡 찾기", () => {
     expect(pickSongs("바보야 정승환", [], web)[0].title).toBe("이 바보야");
   });
 });
+
+import { musicLinks } from "../src/music";
+describe("들을 수 있는 곳 링크", () => {
+  it("실제 곡 페이지가 있으면 그 페이지로", () => {
+    const web = songsFromWeb([
+      { hostname: "music.bugs.co.kr", url: "https://music.bugs.co.kr/track/30465939", title: "이 바보야/정승환" },
+      { hostname: "genie.co.kr", url: "https://www.genie.co.kr/detail/songInfo?xgnm=1", title: "이 바보야 / 정승환" },
+      { hostname: "melon.com", url: "https://www.melon.com/song/detail.htm?songId=1", title: "이 바보야 - 정승환" },
+    ] as any);
+    const [song] = pickSongs("바보야 정승환", [{ title: "이 바보야", artist: "정승환", album: "목소리", preview: "p" }] as any, web);
+    const links = Object.fromEntries(musicLinks(song).map((l) => [l.label, l.href]));
+    expect(links["벅스"]).toBe("https://music.bugs.co.kr/track/30465939");
+    expect(links["지니"]).toBe("https://www.genie.co.kr/detail/songInfo?xgnm=1");
+    expect(links["멜론"]).toBe("https://www.melon.com/song/detail.htm?songId=1");
+    expect(song.preview).toBe("p");
+  });
+});
