@@ -1,3 +1,4 @@
+import { sameName } from "./romanize";
 /**
  * 음악 검색 — 애플 iTunes 검색 (키 없음, 무료): 곡·가수·앨범·표지·30초 미리 듣기
  * 노래·가수를 찾는 검색일 때만 결과 맨 위에 '음악' 묶음으로. 가사는 저작권 때문에 벅스 가사 화면으로 연결.
@@ -221,7 +222,7 @@ export function pickSongs(query: string, itunes: Song[], web: Song[], context = 
     if (!(overlap(query, `${s.title} ${s.artist}`) >= min || web.some((w) => key(w) === key(s)))) continue;
     const have =
       out.find((o) => key(o) === key(s) && sameArtist(o.artist, s.artist)) ??
-      (!HANGUL.test(s.artist) ? out.find((o) => key(o) === key(s) && HANGUL.test(o.artist) && !o.preview) : undefined);
+      (!HANGUL.test(s.artist) ? out.find((o) => key(o) === key(s) && HANGUL.test(o.artist) && !o.preview && sameName(o.artist, s.artist)) : undefined);
     if (have) {
       for (const f of ["album", "art", "preview", "date", "year", "genre", "albumKind", "artistPic", "appleUrl", "albumUrl", "artistUrl"] as const)
         if (!have[f] && s[f]) (have as unknown as Record<string, unknown>)[f] = s[f];

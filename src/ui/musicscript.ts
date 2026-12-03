@@ -40,7 +40,12 @@ function byArtist(r,artist){var n=norm(artist);return !n||norm(r.artistName).ind
 function find(list,title,artist){var m=list.filter(function(r){return same(r.trackName,title)});
 return m.filter(function(r){return byArtist(r,artist)})[0]||null}
 // 애플은 가수 이름을 영어로 적기도 해서(정승환 → Jung Seung Hwan), '노래+가수'로 찾은 결과에서는 제목만 맞아도 받는다
-function loose(l,title,artist){return find(l,title,artist)||l.filter(function(r){return same(r.trackName,title)&&!/[가-힣]/.test(r.artistName)})[0]}
+// 한글 가수 이름 ↔ 로마자 이름(Jung Seung Hwan) 자음 뼈대 비교 (src/romanize.ts 와 같은 규칙)
+var INI='g,g,n,d,d,r,m,b,b,s,s,,j,j,j,g,d,b,h'.split(','),FIN=',g,g,g,n,n,n,d,r,g,m,r,r,r,b,r,m,b,b,d,d,ng,d,d,g,d,b,'.split(',');
+function sk(name){var o='',lo=String(name||'').toLowerCase(),lat=/[a-z]/.test(lo);for(var i=0;i<lo.length;i++){var c=lo.charCodeAt(i);if(c>=0xac00&&c<=0xd7a3){var k=c-0xac00;o+=INI[Math.floor(k/588)]+FIN[k%28]}else if(/[a-z]/.test(lo[i]))o+=lo[i];else o+=' '}
+if(lat)o=o.replace(/r(?![aeiouwy])/g,'');return o.replace(/\\s+/g,'').replace(/ch|tch/g,'j').replace(/sh/g,'s').replace(/k/g,'g').replace(/t/g,'d').replace(/p/g,'b').replace(/l/g,'r').replace(/[aeiouwy]/g,'').replace(/(.)\\1+/g,'$1')}
+function sameName(a,b){var x=sk(a);return x.length>=3&&x===sk(b)}
+function loose(l,title,artist){return find(l,title,artist)||l.filter(function(r){return same(r.trackName,title)&&!/[가-힣]/.test(r.artistName)&&sameName(artist,r.artistName)})[0]}
 function song(title,artist,tell){return it('entity=song&limit=15&lang=ko_kr&term='+encodeURIComponent(title+' '+artist)).then(function(l){
 var r=loose(l,title,artist);if(r||!tell){if(tell)once('itunes_top','1:'+l.length+':'+r.trackName+'/'+r.artistName);return r||null}
 return it('entity=song&limit=25&lang=ko_kr&term='+encodeURIComponent(title)).then(function(l2){var r2=loose(l2,title,artist);

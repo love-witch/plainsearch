@@ -406,8 +406,10 @@ export function pickHero(data: SearchResponse): { official?: SearchResult; wiki?
       depth = new URL(r.url).pathname.replace(/\/(index|main|home)\.(html?|php|jsp|asp)$/i, "/").split("/").filter(Boolean).length;
     } catch {}
     if (depth > 1) return false;
-    const name = `${r.siteName ?? ""} ${r.title}`.replace(/\s+/g, "").toLowerCase();
-    return name.includes(qn) || r.hostname.replace(/[.-]/g, "").includes(qn);
+    // 사이트 이름이나 주소가 검색어이거나, 제목 첫 마디가 검색어와 같을 때만 (곡 이름이 제목에 든 악보·가사 페이지는 아님)
+    const site = (r.siteName ?? "").replace(/\s+/g, "").toLowerCase();
+    const head = r.title.split(/\s[-|–:·]\s|[|]/)[0].replace(/\s+/g, "").toLowerCase();
+    return (site.length > 0 && site.includes(qn)) || r.hostname.replace(/[.-]/g, "").includes(qn) || head === qn;
   });
   const wiki = all.find((r) => r.wiki && /wikipedia\.org$|namu\.wiki$/.test(r.hostname) && r.title.replace(/\s+/g, "").toLowerCase().startsWith(qn));
   return official || wiki ? { official, wiki } : {};
@@ -475,7 +477,9 @@ export function ResultsPage(props: {
   const { data, active } = props;
   const q = encodeURIComponent(data.query);
   // 대표 공간: 전체 첫 페이지에서, 가수 카드가 없을 때 (공식 사이트·위키백과 요약)
-  const hero = active === "all" && data.page === 1 && !props.artist ? pickHero(data) : {};
+  // 검색어가 노래 제목이면 노래 정보가 대표 (맨 위)
+  const songFirst = !!props.songs?.length && props.songs[0].title.replace(/\s+|\(.*?\)/g, "").toLowerCase() === data.query.replace(/\s+/g, "").toLowerCase();
+  const hero = active === "all" && data.page === 1 && !props.artist && !songFirst ? pickHero(data) : {};
   const used = new Set([hero.official?.url, hero.wiki?.url].filter(Boolean));
   const list = (s: Section) => (data.sections[s] ?? []).filter((r) => !used.has(r.url));
   const shown = SECTIONS.filter((s) => (active === "all" || active === s) && list(s).length);
