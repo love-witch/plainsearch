@@ -551,7 +551,7 @@ export function ResultsPage(props: {
                     )}
                   </span>
                   <span class="who">
-                    <span class="site">{r.blog?.name ?? r.siteName ?? r.hostname}</span>
+                    <span class="site">{(r.blog?.name ?? r.siteName ?? r.hostname).replace(/^네이버\s?블로그\s*[|:·-]\s*(?=\S)/, "")}</span>
                     {r.blog || naverBlogId(r.url) ? (
                       <span class="crumb">
                         <span class="addr">{[r.siteName ?? r.hostname, r.blog?.author].filter(Boolean).join(" · ")}</span>
@@ -586,7 +586,12 @@ export function ResultsPage(props: {
                       </dl>
                     ) : null}
                   </div>
-                  {(r.wiki?.image || r.thumbnail) && !r.images?.length && (r.wiki || decodeEntities(r.description).length >= 40) ? (
+                  {/* 사진이 1~2장이면 첫 장만 본문 옆에, 3장 이상일 때만 본문 아래 사진 줄 */}
+                  {r.images?.length && r.images.length < 3 ? (
+                    <a class={`thumb${decodeEntities(r.description).length < 70 ? " sm" : ""}`} href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
+                      <img src={r.images[0]} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()" />
+                    </a>
+                  ) : (r.wiki?.image || r.thumbnail) && !r.images?.length && (r.wiki || decodeEntities(r.description).length >= 40) ? (
                     <a class={`thumb${decodeEntities(r.description).length < 70 && !r.wiki?.facts.length ? " sm" : ""}`} href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
                       <img src={r.wiki?.image ?? r.thumbnail} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()" />
                     </a>
@@ -599,7 +604,7 @@ export function ResultsPage(props: {
                     ))}
                   </nav>
                 ) : null}
-                {r.images?.length ? (
+                {r.images && r.images.length >= 3 ? (
                   <a class="gallery" href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
                     {r.images.map((src) => (
                       <img src={src} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />
