@@ -26,7 +26,7 @@ function find(list,title,artist){var m=list.filter(function(r){return same(r.tra
 return m.filter(function(r){return byArtist(r,artist)})[0]||null}
 // 애플은 가수 이름을 영어로 적기도 해서(정승환 → Jung Seung Hwan), '노래+가수'로 찾은 결과에서는 제목만 맞아도 받는다
 function song(title,artist){return it('entity=song&limit=15&lang=ko_kr&term='+encodeURIComponent(title+' '+artist)).then(function(l){
-var r=find(l,title,artist)||l.filter(function(r){return same(r.trackName,title)})[0];if(r)return r;
+var r=find(l,title,artist)||l.filter(function(r){return same(r.trackName,title)&&!/[\\uac00-\\ud7a3]/.test(r.artistName)})[0];if(r)return r;
 return it('entity=song&limit=25&lang=ko_kr&term='+encodeURIComponent(title)).then(function(l2){return find(l2,title,artist)})})}
 function tint(p){var im=p.querySelector('.mu-p-art');if(!im)return;var f=function(){try{var c=document.createElement('canvas');c.width=c.height=8;var x=c.getContext('2d');x.drawImage(im,0,0,8,8);var d=x.getImageData(0,0,8,8).data,r=0,g=0,b=0,n=0;for(var i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];n++}p.style.background='rgb('+(r/n*.55|0)+','+(g/n*.55|0)+','+(b/n*.55|0)+')'}catch(e){}};im.complete&&im.naturalWidth?f():im.addEventListener('load',f)}
 function playBtn(r,big){return '<button type="button" class="sg-play'+(big?' big':'')+'" data-src="'+esc(r.previewUrl)+'" aria-label="'+esc(r.trackName)+' 30초 미리 듣기">'+PLAY+'</button>'}

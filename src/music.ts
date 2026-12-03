@@ -188,27 +188,63 @@ export function songsFromWeb(results: SearchResult[]): Song[] {
  * 보여 줄 곡 고르기: iTunes 후보 + 웹(멜론·지니·벅스 곡 페이지)에서 뽑은 곡
  * 웹에 곡 페이지가 있으면 음악 검색으로 보고 기준을 낮춤 (가수 이름이 영어로 된 iTunes 곡도 잡히게)
  */
-export function pickSongs(query: string, itunes: Song[], web: Song[]): Song[] {
+const HANGUL = /[\uac00-\ud7a3]/;
+/** 커버·연주·오르골·MR 같은 '원곡이 아닌' 버전 */
+const NOT_ORIGINAL = /cover|커버|inst(?:rumental)?|\bmr\b|orgel|오르골|music ?box|piano ver|피아노 ?ver|karaoke|노래방|remix|lullaby|자장가|8 ?bit|acoustic ver|ver\.\)|버전\)/i;
+
+/** 곡 고르기: 원곡·인기곡이 먼저 (커버·연주는 뒤로), 가수 이름은 한글로 */
+export function pickSongs(query: string, itunes: Song[], web: Song[], context = ""): Song[] {
   const musicy = web.length > 0 || isMusicQuery(query, itunes);
   if (!musicy) return [];
   const min = web.length > 0 ? 0.4 : 0.5;
   const out: Song[] = [];
-  const seen = new Set<string>();
-  const add = (s: Song) => {
-    const k = clean(s.title);
-    const same = out.find((o) => clean(o.title) === k);
-    if (same) {
-      same.pages = { ...(same.pages ?? {}), ...(s.pages ?? {}) };
-      same.art ??= s.art;
-      return;
+  const key = (s: Song) => clean(s.title).replace(/feat.*$/, "");
+  const sameArtist = (a: string, b: string) => clean(a) === clean(b);
+  // 1) 멜론·지니·벅스 곡 페이지 (한글 이름, 실제로 많이 듣는 곡)
+  for (const s of web) {
+    const have = out.find((o) => key(o) === key(s) && sameArtist(o.artist, s.artist));
+    if (have) have.pages = { ...(have.pages ?? {}), ...(s.pages ?? {}) };
+    else out.push({ ...s, pages: { ...(s.pages ?? {}) } });
+  }
+  // 2) 애플 곡: 같은 곡이면 미리 듣기·앨범·날짜만 채움 (애플은 가수 이름을 영어로 적기도 함)
+  for (const s of itunes) {
+    if (!(overlap(query, `${s.title} ${s.artist}`) >= min || web.some((w) => key(w) === key(s)))) continue;
+    const have =
+      out.find((o) => key(o) === key(s) && sameArtist(o.artist, s.artist)) ??
+      (!HANGUL.test(s.artist) ? out.find((o) => key(o) === key(s) && HANGUL.test(o.artist) && !o.preview) : undefined);
+    if (have) {
+      for (const f of ["album", "art", "preview", "date", "year", "genre", "albumKind", "artistPic", "appleUrl", "albumUrl", "artistUrl"] as const)
+        if (!have[f] && s[f]) (have as unknown as Record<string, unknown>)[f] = s[f];
+      continue;
     }
-    if (seen.has(k)) return;
-    seen.add(k);
+    if (out.some((o) => key(o) === key(s) && sameArtist(o.artist, s.artist))) continue;
     out.push({ ...s, pages: { ...(s.pages ?? {}) } });
+  }
+  // 3) 점수: 검색 결과 글에 가수 이름이 많이 나올수록(=많이 알려진 원곡) 앞으로, 커버·연주는 뒤로
+  const ctx = clean(context);
+  const qNot = NOT_ORIGINAL.test(query);
+  const score = (s: Song, i: number) => {
+    let n = 0;
+    const a = clean(s.artist);
+    if (a.length >= 2) n += Math.min(5, ctx.split(a).length - 1) * 2;
+    if (Object.keys(s.pages ?? {}).length) n += 3;
+    if (!qNot && NOT_ORIGINAL.test(`${s.title} ${s.album ?? ""}`)) n -= 10;
+    return n - i * 0.01; // 같으면 원래 순서
   };
-  for (const s of itunes) if (overlap(query, `${s.title} ${s.artist}`) >= min || web.some((w) => clean(w.title) === clean(s.title))) add(s);
-  for (const s of web) add(s);
-  return out.slice(0, 4);
+  const ranked = out.map((s, i) => [s, score(s, i)] as const).sort((x, y) => y[1] - x[1]).map(([s]) => s);
+  return ranked.slice(0, 4).map((s) => ({ ...s, genre: koreanGenre(s.genre) }));
+}
+
+const GENRE_KO: Record<string, string> = {
+  "k-pop": "K-팝", pop: "팝", ballad: "발라드", rock: "록", "hip-hop/rap": "힙합", "hip-hop": "힙합", rap: "랩", "r&b/soul": "R&B", "r&b": "R&B",
+  dance: "댄스", soundtrack: "OST", electronic: "일렉트로닉", indie: "인디", alternative: "얼터너티브", jazz: "재즈", classical: "클래식",
+  "singer/songwriter": "싱어송라이터", folk: "포크", trot: "트로트", "j-pop": "J-팝", "children's music": "동요", worship: "CCM", "christian & gospel": "CCM",
+};
+/** 장르는 한글로 (일본어·모르는 영어 장르는 빼기) */
+export function koreanGenre(g?: string): string | undefined {
+  if (!g) return undefined;
+  if (HANGUL.test(g)) return g;
+  return GENRE_KO[g.trim().toLowerCase()];
 }
 
 /** 음악 사이트로 바로 가는 주소 (곡 제목 + 가수) */

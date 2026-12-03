@@ -151,7 +151,7 @@ app.get("/search", async (c) => {
     if (unknownHosts.length) c.executionCtx.waitUntil(learnNames(c.env, unknownHosts));
     c.executionCtx.waitUntil(probeSources(c.env).catch(() => {}));
     c.header("Cache-Control", "private, max-age=60");
-    return c.html(page(<ResultsPage data={data} active={active} side={side} places={places} artist={artist} songs={artist ? [] : pickSongs(data.query, songs, songsFromWeb(all))} mobile={/Mobi|Android|iPhone|iPad/i.test(c.req.header("user-agent") ?? "")} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));
+    return c.html(page(<ResultsPage data={data} active={active} side={side} places={places} artist={artist} songs={artist ? [] : pickSongs(data.query, songs, songsFromWeb(all), all.map((r) => `${r.title} ${r.description}`).join(" "))} mobile={/Mobi|Android|iPhone|iPad/i.test(c.req.header("user-agent") ?? "")} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));
   } catch (e) {
     console.error(e);
     const empty = { query: q, sections: {}, hidden: 0, hiddenItems: [], rawCount: 0, cached: false, page: 1, more: false };

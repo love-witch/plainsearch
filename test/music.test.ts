@@ -73,3 +73,17 @@ describe("휴대폰·PC 링크", () => {
     expect(m["유튜브"]).toContain("m.youtube.com/results");
   });
 });
+
+describe("원곡·인기곡 먼저", () => {
+  it("검색 결과 글에 많이 나온 가수의 곡이 먼저, 커버는 뒤로, 일본어 장르는 빼기", () => {
+    const it = [
+      { title: "이 바보야", artist: "소향", genre: "アジア" },
+      { title: "이 바보야 (Orgel Cover Ver.)", artist: "Bom Kim" },
+      { title: "이 바보야", artist: "정승환", genre: "Ballad" },
+    ] as any;
+    const out = pickSongs("이바보야", it, [], "정승환 이 바보야 가사 · 정승환 노래 정승환");
+    expect(out.map((s) => s.artist)).toEqual(["정승환", "소향", "Bom Kim"]);
+    expect(out[0].genre).toBe("발라드");
+    expect(out[1].genre).toBeUndefined();
+  });
+});
