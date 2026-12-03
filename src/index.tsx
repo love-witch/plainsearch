@@ -135,7 +135,7 @@ app.get("/search", async (c) => {
     const [side, me, unknownHosts, , places, songs] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all), attachWikiCards(c.env, all, bg), placesP, musicP]);
     if (unknownHosts.length) c.executionCtx.waitUntil(learnNames(c.env, unknownHosts));
     c.header("Cache-Control", "private, max-age=60");
-    return c.html(page(<ResultsPage data={data} active={active} side={side} places={places} songs={pickSongs(data.query, songs, songsFromWeb(all))} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));
+    return c.html(page(<ResultsPage data={data} active={active} side={side} places={places} songs={pickSongs(data.query, songs, songsFromWeb(all))} mobile={/Mobi|Android|iPhone|iPad/i.test(c.req.header("user-agent") ?? "")} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));
   } catch (e) {
     console.error(e);
     const empty = { query: q, sections: {}, hidden: 0, hiddenItems: [], rawCount: 0, cached: false, page: 1, more: false };

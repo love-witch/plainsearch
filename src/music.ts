@@ -103,8 +103,6 @@ async function fromDeezer(query: string): Promise<Song[]> {
       art: t.album?.cover_medium,
       preview: t.preview || undefined,
       artistPic: t.artist?.picture_medium,
-      artistUrl: t.artist?.link,
-      albumUrl: t.album?.link,
       _albumId: t.album?.id,
     } as Song & { _albumId?: number }));
   // 대표곡 앨범의 발매일·종류
@@ -214,25 +212,59 @@ export function pickSongs(query: string, itunes: Song[], web: Song[]): Song[] {
 }
 
 /** 음악 사이트로 바로 가는 주소 (곡 제목 + 가수) */
-/** 들을 수 있는 곳: 검색 결과에 실제 곡 페이지가 있으면 그 페이지로, 없으면 각 서비스 검색 화면으로 */
-export function musicLinks(s: Song): { label: string; href: string }[] {
+/** 곡 페이지 번호 (멜론 songId · 벅스 track · 지니 xgnm) */
+function ids(s: Song) {
+  const m = s.pages?.멜론?.match(/songId=(\d+)/)?.[1];
+  const b = s.pages?.벅스?.match(/track\/(\d+)/)?.[1];
+  const g = s.pages?.지니?.match(/xgnm=(\d+)/)?.[1];
+  return { m, b, g };
+}
+
+/** 휴대폰이면 모바일 페이지, PC 면 PC 페이지 */
+function page(svc: "멜론" | "벅스" | "지니", id: string, mobile: boolean, lyrics = false): string {
+  if (svc === "멜론")
+    return mobile
+      ? `https://m2.melon.com/song/${lyrics ? "lyrics" : "detail"}.htm?songId=${id}`
+      : `https://www.melon.com/song/detail.htm?songId=${id}`;
+  if (svc === "벅스") return mobile ? `https://m.bugs.co.kr/track/${id}` : `https://music.bugs.co.kr/track/${id}`;
+  return mobile ? `https://mw.genie.co.kr/detail/songInfo?xgnm=${id}` : `https://www.genie.co.kr/detail/songInfo?xgnm=${id}`;
+}
+
+/**
+ * 들을 수 있는 곳: 멜론·지니·벅스는 검색 결과에서 그 곡 페이지를 찾았을 때만 (정확한 곡으로 바로).
+ * 바이브·스포티파이·애플뮤직·유튜브는 늘 (휴대폰·PC 모두 잘 열리는 주소).
+ */
+export function musicLinks(s: Song, mobile = false): { label: string; href: string }[] {
   const q = encodeURIComponent(`${s.title} ${s.artist}`);
+  const { m, b, g } = ids(s);
   return [
-    { label: "멜론", href: s.pages?.멜론 ?? `https://www.melon.com/search/total/index.htm?q=${q}` },
-    { label: "지니", href: s.pages?.지니 ?? `https://www.genie.co.kr/search/searchMain?query=${q}` },
-    { label: "벅스", href: s.pages?.벅스 ?? `https://music.bugs.co.kr/search/integrated?q=${q}` },
+    ...(m ? [{ label: "멜론", href: page("멜론", m, mobile) }] : []),
+    ...(g ? [{ label: "지니", href: page("지니", g, mobile) }] : []),
+    ...(b ? [{ label: "벅스", href: page("벅스", b, mobile) }] : []),
+    { label: "바이브", href: `https://vibe.naver.com/search?query=${q}` },
     { label: "스포티파이", href: `https://open.spotify.com/search/${q}` },
     { label: "애플뮤직", href: s.appleUrl ?? `https://music.apple.com/kr/search?term=${q}` },
-    { label: "유튜브", href: `https://www.youtube.com/results?search_query=${q}` },
+    { label: "유튜브", href: `https://${mobile ? "m" : "www"}.youtube.com/results?search_query=${q}` },
   ];
 }
 
-/** 가사: 곡 페이지(벅스·멜론·지니 — 가사가 함께 나옴)로, 없으면 벅스 곡 검색 */
-export const lyricsLink = (s: Song) =>
-  s.pages?.벅스 ?? s.pages?.멜론 ?? s.pages?.지니 ?? `https://music.bugs.co.kr/search/track?q=${encodeURIComponent(`${s.title} ${s.artist}`)}`;
+/** 가사: 곡 페이지(가사가 함께 나옴). 멜론은 휴대폰이면 가사 화면으로 바로. 곡 페이지가 없으면 바이브 검색 */
+export function lyricsLink(s: Song, mobile = false): string {
+  const { m, b, g } = ids(s);
+  if (m) return page("멜론", m, mobile, true);
+  if (b) return page("벅스", b, mobile);
+  if (g) return page("지니", g, mobile);
+  return `https://vibe.naver.com/search?query=${encodeURIComponent(`${s.title} ${s.artist}`)}`;
+}
 
-/** 곡 제목을 눌렀을 때 갈 곳 */
-export const songLink = (s: Song) => s.pages?.멜론 ?? s.pages?.벅스 ?? s.pages?.지니 ?? s.appleUrl ?? lyricsLink(s);
+/** 곡 제목·앨범을 눌렀을 때 */
+export function songLink(s: Song, mobile = false): string {
+  const { m, b, g } = ids(s);
+  if (m) return page("멜론", m, mobile);
+  if (b) return page("벅스", b, mobile);
+  if (g) return page("지니", g, mobile);
+  return s.appleUrl ?? `https://vibe.naver.com/search?query=${encodeURIComponent(`${s.title} ${s.artist}`)}`;
+}
 
-/** 아티스트: 멜론 아티스트 검색 */
-export const artistLink = (s: Song) => `https://www.melon.com/search/artist/index.htm?q=${encodeURIComponent(stripSiteName(s.artist))}`;
+/** 아티스트: 바이브 검색 (휴대폰·PC 모두 맞게 열림) */
+export const artistLink = (s: Song) => `https://vibe.naver.com/search?query=${encodeURIComponent(stripSiteName(s.artist))}`;

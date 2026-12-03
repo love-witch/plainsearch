@@ -175,17 +175,18 @@ function Pager(props: { q: string; section: string; page: number; more: boolean 
   );
 }
 
-const SERVICE_COLOR: Record<string, string> = { 멜론: "#00CD3C", 지니: "#00A9FF", 벅스: "#FF3D6B", 스포티파이: "#1DB954", 애플뮤직: "#FA2D48", 유튜브: "#FF0000" };
+const SERVICE_COLOR: Record<string, string> = { 멜론: "#00CD3C", 지니: "#00A9FF", 벅스: "#FF3D6B", 스포티파이: "#1DB954", 애플뮤직: "#FA2D48", 유튜브: "#FF0000", 바이브: "#7B3FF2" };
 
 /** 음악 묶음 (네이버처럼): 대표곡 큰 카드 + 미리 듣기 바 + 들을 수 있는 곳 + 아티스트·수록앨범, 나머지 곡은 작게 */
-function MusicBlock(props: { songs: Song[] }) {
+function MusicBlock(props: { songs: Song[]; mobile?: boolean }) {
   const [top, ...rest] = props.songs;
+  const mob = !!props.mobile;
   return (
     <section class="sec music">
       <h2>음악</h2>
       <div class="mu-head">
         <div class="mu-head-text">
-          <a class="mu-title" href={songLink(top)} rel="noopener noreferrer">{top.title}</a>
+          <a class="mu-title" href={songLink(top, mob)} rel="noopener noreferrer">{top.title}</a>
           <div class="mu-meta">{["노래", top.artist, top.date].filter(Boolean).join(" · ")}</div>
         </div>
         {top.art ? <img class="mu-head-art" src={top.art} alt="" referrerpolicy="no-referrer" onerror="this.remove()" /> : null}
@@ -206,7 +207,7 @@ function MusicBlock(props: { songs: Song[] }) {
       <div class="mu-where">
         <div class="mu-svc">
           <span class="mu-where-label">듣기</span>
-          {musicLinks(top).map((l) => (
+          {musicLinks(top, mob).map((l) => (
             <a href={l.href} rel="noopener noreferrer">
               <i style={`background:${SERVICE_COLOR[l.label] ?? "#888"}`}>{l.label.slice(0, 1)}</i>
               {l.label}
@@ -227,7 +228,7 @@ function MusicBlock(props: { songs: Song[] }) {
           </div>
         </a>
         {top.album ? (
-          <a class="mu-card" href={top.albumUrl ?? `https://www.melon.com/search/album/index.htm?q=${encodeURIComponent(`${top.album} ${top.artist}`)}`} rel="noopener noreferrer">
+          <a class="mu-card" href={songLink(top, mob)} rel="noopener noreferrer">
             <div class="mu-label">수록앨범</div>
             <div class="mu-card-row">
               {top.art ? <img src={top.art} alt="" referrerpolicy="no-referrer" onerror="this.remove()" /> : <span class="mu-avatar">♪</span>}
@@ -235,22 +236,22 @@ function MusicBlock(props: { songs: Song[] }) {
             </div>
           </a>
         ) : null}
-        <a class="mu-card" href={lyricsLink(top)} rel="noopener noreferrer">
+        <a class="mu-card" href={lyricsLink(top, mob)} rel="noopener noreferrer">
           <div class="mu-label">가사</div>
-          <div class="mu-card-row"><span class="mu-avatar">가</span><span><b>가사 보기</b><em>벅스에서 열려요</em></span></div>
+          <div class="mu-card-row"><span class="mu-avatar">가</span><span><b>가사 보기</b><em>곡 페이지에서 보기</em></span></div>
         </a>
       </div>
       {rest.map((s) => (
         <article class="song">
-          <a href={songLink(s)} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
+          <a href={songLink(s, mob)} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
             {s.art ? <img class="sg-art" src={s.art} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /> : <span class="sg-art" />}
           </a>
           <div class="sg-text">
-            <a class="sg-title" href={songLink(s)} rel="noopener noreferrer">{s.title}</a>
+            <a class="sg-title" href={songLink(s, mob)} rel="noopener noreferrer">{s.title}</a>
             <div class="sg-sub">{s.artist}{s.album ? ` · ${s.album}` : ""}{s.date ? ` · ${s.date.slice(0, 4)}` : ""}</div>
             <div class="sg-links">
-              <a class="sg-lyrics" href={lyricsLink(s)} rel="noopener noreferrer">가사</a>
-              {musicLinks(s).map((l) => (
+              <a class="sg-lyrics" href={lyricsLink(s, mob)} rel="noopener noreferrer">가사</a>
+              {musicLinks(s, mob).map((l) => (
                 <a href={l.href} rel="noopener noreferrer">{l.label}</a>
               ))}
             </div>
@@ -305,6 +306,7 @@ export function ResultsPage(props: {
   side?: { popular: string[]; weather: Weather | null };
   places?: Place[];
   songs?: Song[];
+  mobile?: boolean;
   loggedIn?: boolean;
   error?: string;
   debug?: boolean;
@@ -334,7 +336,7 @@ export function ResultsPage(props: {
         <p class="meta">
           결과 {total}개 · <a href={`/search?q=${q}&debug=1`}>광고 등 {data.hidden}개 걸러 냄 ›</a>
         </p>
-        {props.songs?.length ? <MusicBlock songs={props.songs} /> : null}
+        {props.songs?.length ? <MusicBlock songs={props.songs} mobile={props.mobile} /> : null}
         {props.places?.length ? <PlaceBlock places={props.places} q={data.query} /> : null}
         {props.error ? <p class="empty">{props.error}</p> : null}
         {!props.error && shown.length === 0 ? (
@@ -488,7 +490,7 @@ export function ResultsPage(props: {
         </div>
         <div class="card">
           <h4>걸러 낸 결과</h4>
-          <p>광고·협찬·AI 자동생성 글과 쇼핑·영상 페이지 {data.hidden}개를 걸렀어요.</p>
+          <p>광고·협찬·AI 자동생성 글과 쇼핑 판매 페이지 {data.hidden}개를 걸렀어요.</p>
           <a class="more" href={`/search?q=${q}&debug=1`}>걸러 낸 결과 보기</a>
         </div>
         <div class="card">
@@ -609,11 +611,12 @@ export function AboutPage(props: { loggedIn?: boolean }) {
           <li><b>웹사이트</b> — 기관·회사·단체의 공식 사이트, 정보 사이트</li>
           <li><b>개인경험</b> — 직접 겪고 쓴 블로그·커뮤니티 글</li>
           <li><b>뉴스</b> — 언론사 기사</li>
+          <li><b>콘텐츠</b> — 유튜브 영상, OTT(넷플릭스·티빙 …), 웹툰</li>
           <li>음악·콘텐츠 등 섹션별로 나눠서 보여 드려요.</li>
         </ul>
         <h2>걸러 내는 것</h2>
         <ul>
-          <li>쇼핑몰 상품 페이지, 유튜브·쇼츠 같은 영상 페이지</li>
+          <li>쇼핑몰 상품 판매 페이지</li>
           <li>원고료·협찬·제품 제공을 받고 쓴 글 — 블로그 글은 본문 끝까지 열어 광고 표시를 확인해요.</li>
           <li>체험단·제휴 링크(쿠팡 파트너스 등)가 들어간 글</li>
           <li>자동으로 만든 글, 같은 내용을 여러 곳에 퍼뜨린 글</li>

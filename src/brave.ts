@@ -17,6 +17,7 @@ interface BraveResponse {
   query?: { more_results_available?: boolean };
   web?: { results?: BraveWebItem[] };
   news?: { results?: BraveWebItem[] };
+  videos?: { results?: BraveWebItem[] };
 }
 
 /** HTML 태그(<strong> 등)와 엔티티를 걷어 낸다 */
@@ -65,7 +66,7 @@ export async function braveSearch(
     ui_lang: "ko-KR",
     count: String(opts.count ?? 20),
     offset: String(opts.offset ?? 0),
-    result_filter: "web,news",
+    result_filter: "web,news,videos",
     extra_snippets: "true",
     safesearch: "moderate",
   });
@@ -82,7 +83,7 @@ export async function braveSearch(
   }
   const data = (await res.json()) as BraveResponse;
   return {
-    results: [...toRaw(data.web?.results, "web"), ...toRaw(data.news?.results, "news")],
+    results: [...toRaw(data.web?.results, "web"), ...toRaw(data.news?.results, "news"), ...toRaw(data.videos?.results, "web")],
     more: data.query?.more_results_available ?? false,
   };
 }

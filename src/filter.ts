@@ -1,6 +1,6 @@
 import type { HiddenItem, RawResult, SearchResult, Section } from "./types";
 
-/** 통째로 빼는 도메인: 쇼핑·마켓 상품 페이지, 영상 페이지 */
+/** 통째로 빼는 도메인: 쇼핑·마켓 상품 페이지 */
 const BLOCKED_HOSTS = [
   // 쇼핑·마켓
   "smartstore.naver.com", "brand.naver.com", "shopping.naver.com", "search.shopping.naver.com",
@@ -12,8 +12,6 @@ const BLOCKED_HOSTS = [
   "cjonmall.com", "hmall.com", "lotteimall.com", "nsmall.com", "akmall.com", "29cm.co.kr", "wconcept.co.kr",
   "zigzag.kr", "a-bly.com", "danawa.com", "enuri.com", "bunjang.co.kr", "joongna.com", "halfclub.com",
   "shinsegaemall.ssg.com", "kakao.gift",
-  // 영상 페이지
-  "youtube.com", "youtu.be", "m.youtube.com", "tv.naver.com", "tiktok.com", "tv.kakao.com",
   // 콘텐츠 농장·자동생성이 많은 곳 (계속 보강)
   "pinterest.com", "pinterest.co.kr",
 ];
@@ -22,7 +20,6 @@ const BLOCKED_HOSTS = [
 const BLOCKED_PATHS: RegExp[] = [
   /instagram\.com\/(p|reel)\//,
   /facebook\.com\/.*\/videos\//,
-  /\/shorts\//,
   /\/(product|products|goods|item)s?\/\d+/i,
   // 상품 번호가 붙은 상품 페이지
   /\/(product|products|goods|item|items|p)\/[A-Za-z]*\d{6,}/i,
@@ -65,6 +62,8 @@ const NEWS_HOSTS = [
 ];
 
 const CONTENT_HOSTS = [
+  // 영상 (유튜브·네이버TV·카카오TV·틱톡)
+  "youtube.com", "youtu.be", "m.youtube.com", "tv.naver.com", "tv.kakao.com", "tiktok.com",
   "comic.naver.com", "webtoon.kakao.com", "page.kakao.com", "netflix.com",
   "tving.com", "wavve.com", "watcha.com", "coupangplay.com", "disneyplus.com",
   "namu.wiki", "imdb.com", "themoviedb.org",
@@ -165,7 +164,7 @@ export function filterResults(raw: RawResult[], extraBlocked: string[] = []): Fi
     seen.add(key);
     if (isBlocked(r.url, extraBlocked)) {
       hidden++;
-      hiddenItems.push({ title: r.title, url: r.url, reason: "쇼핑·영상 등 차단 목록" });
+      hiddenItems.push({ title: r.title, url: r.url, reason: "쇼핑 판매 사이트" });
       continue;
     }
     const host = hostnameOf(r.url);

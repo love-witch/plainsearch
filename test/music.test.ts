@@ -61,3 +61,15 @@ describe("사이트 이름 떼기", () => {
     expect(stripSiteName("10CM | 멜론")).toBe("10CM");
   });
 });
+
+describe("휴대폰·PC 링크", () => {
+  it("휴대폰이면 모바일 페이지, 곡 페이지 없는 서비스는 안 보임", () => {
+    const s = { title: "스토커", artist: "10CM", album: "", pages: { 멜론: "https://www.melon.com/song/detail.htm?songId=5", 벅스: "https://music.bugs.co.kr/track/7" } } as any;
+    const m = Object.fromEntries(musicLinks(s, true).map((l) => [l.label, l.href]));
+    expect(m["멜론"]).toBe("https://m2.melon.com/song/detail.htm?songId=5");
+    expect(m["벅스"]).toBe("https://m.bugs.co.kr/track/7");
+    expect(m["지니"]).toBeUndefined();
+    expect(lyricsLink(s, true)).toBe("https://m2.melon.com/song/lyrics.htm?songId=5");
+    expect(m["유튜브"]).toContain("m.youtube.com/results");
+  });
+});

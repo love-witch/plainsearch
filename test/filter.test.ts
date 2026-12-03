@@ -12,8 +12,8 @@ describe("isBlocked", () => {
   it("쇼핑·영상 도메인과 하위 도메인을 막는다", () => {
     expect(isBlocked("https://www.coupang.com/vp/products/1")).toBe(true);
     expect(isBlocked("https://smartstore.naver.com/shop/products/1")).toBe(true);
-    expect(isBlocked("https://m.youtube.com/watch?v=1")).toBe(true);
-    expect(isBlocked("https://example.com/shorts/abc")).toBe(true);
+    // 유튜브 등 영상은 거르지 않음 (콘텐츠 섹션)
+    expect(isBlocked("https://m.youtube.com/watch?v=1")).toBe(false);
   });
   it("일반 사이트·블로그는 통과", () => {
     expect(isBlocked("https://blog.naver.com/a/1")).toBe(false);
@@ -54,10 +54,10 @@ describe("filterResults", () => {
     const { kept, hidden } = filterResults(mockResults("테스트"));
     const urls = kept.map((k) => k.url);
     expect(urls.some((u) => u.includes("coupang"))).toBe(false);
-    expect(urls.some((u) => u.includes("youtube"))).toBe(false);
+    expect(kept.find((k) => k.url.includes("youtube"))?.section).toBe("content");
     expect(urls.some((u) => u.includes("adblog"))).toBe(false);
     expect(urls.some((u) => u.includes("ai-farm"))).toBe(false);
-    expect(hidden).toBe(4);
+    expect(hidden).toBe(3);
     expect(kept.find((k) => k.url.includes("someone/2230"))?.section).toBe("experience");
   });
   it("같은 URL 중복을 없앤다", () => {
