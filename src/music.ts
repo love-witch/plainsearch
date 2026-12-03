@@ -228,7 +228,10 @@ export function pickSongs(query: string, itunes: Song[], web: Song[], context = 
     const a = clean(s.artist);
     if (a.length >= 2) n += Math.min(5, ctx.split(a).length - 1) * 2;
     if (Object.keys(s.pages ?? {}).length) n += 3;
-    if (!qNot && NOT_ORIGINAL.test(`${s.title} ${s.album ?? ""}`)) n -= 10;
+    const t = key(s);
+    if (t && t === clean(query)) n += 8; // 검색어와 제목이 똑같음 ('이바보야' = '이 바보야', '바보야' 는 아님)
+    else if (t && clean(query).includes(t)) n += 2;
+    if (!qNot && NOT_ORIGINAL.test(`${s.title} ${s.album ?? ""} ${s.artist}`)) n -= 10;
     return n - i * 0.01; // 같으면 원래 순서
   };
   const ranked = out.map((s, i) => [s, score(s, i)] as const).sort((x, y) => y[1] - x[1]).map(([s]) => s);

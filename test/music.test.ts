@@ -87,3 +87,13 @@ describe("원곡·인기곡 먼저", () => {
     expect(out[1].genre).toBeUndefined();
   });
 });
+
+describe("검색어와 제목이 같은 곡 먼저", () => {
+  it("'이바보야' → '이 바보야'가 '바보야'보다 먼저", () => {
+    const web = [
+      { title: "바보야", artist: "재하(JAE HA)", pages: { 벅스: "b" } },
+      { title: "이 바보야", artist: "정승환", pages: { 멜론: "m" } },
+    ] as any;
+    expect(pickSongs("이바보야", [], web, "재하 바보야 정승환 이 바보야")[0].artist).toBe("정승환");
+  });
+});

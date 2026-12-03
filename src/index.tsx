@@ -4,6 +4,7 @@ import { runSearchFor } from "./search";
 import { koreanizeNames, learnNames } from "./sitenames";
 import { attachWikiCards } from "./wiki";
 import { attachBlogProfiles, getProfile } from "./blogprofile";
+import { saveDiag } from "./db";
 import { probeSources } from "./diag";
 import { searchPlaces, type Place } from "./places";
 import { pickSongs, searchMusic, songsFromWeb, type Song } from "./music";
@@ -218,6 +219,16 @@ app.get("/api/music-check", async (c) => {
 });
 
 app.get("/healthz", (c) => c.text("ok"));
+
+/** 브라우저 쪽 진단 (애플 검색이 되는지) — 결과만 한 줄 기록 */
+app.post("/api/cdiag", async (c) => {
+  const k = c.req.query("k") ?? "";
+  if (!/^itunes_(fetch|jsonp)$/.test(k)) return c.body(null, 204);
+  const v = (c.req.query("v") ?? "").slice(0, 200);
+  const ua = (c.req.header("user-agent") ?? "").slice(0, 120);
+  c.executionCtx.waitUntil(saveDiag(c.env, [{ source: `client_${k}`, ok: v === "ok", detail: `${v} · ${ua}` }]).catch(() => {}));
+  return c.body(null, 204);
+});
 
 /** 네이버 블로그 주인 프로필 사진 (검색 화면의 아이콘) — 사진 주소로 보내 줌 */
 app.get("/bp/:id", async (c) => {

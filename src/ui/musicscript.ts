@@ -16,10 +16,17 @@ function day(d){return d?d.slice(0,10).replace(/-/g,'.')+'.':''}
 function albumName(n){return String(n||'').replace(/\\s*-\\s*(Single|EP)$/i,'')}
 function albumKind(n){return /-\\s*Single$/i.test(n)?'싱글':/-\\s*EP$/i.test(n)?'EP':'정규'}
 var seq=0;
-function it(params){return new Promise(function(ok){var name='__ps_it'+(seq++),s=document.createElement('script'),done=false;
+function report(k,v){try{navigator.sendBeacon&&navigator.sendBeacon('/api/cdiag?k='+k+'&v='+encodeURIComponent(String(v).slice(0,200)))}catch(e){}}
+var reported={};
+function once(k,v){if(reported[k])return;reported[k]=1;report(k,v)}
+function jsonp(url){return new Promise(function(ok){var name='__ps_it'+(seq++),s=document.createElement('script'),done=false;
 function end(v){if(done)return;done=true;try{delete window[name]}catch(e){window[name]=undefined}s.remove();ok(v)}
-window[name]=function(d){end(d&&d.results||[])};s.onerror=function(){end([])};setTimeout(function(){end([])},5000);
-s.src='https://itunes.apple.com/search?country=KR&media=music&'+params+'&callback='+name;document.head.appendChild(s)})}
+window[name]=function(d){end(d&&d.results||[])};s.onerror=function(){once('itunes_jsonp','error');end(null)};setTimeout(function(){once('itunes_jsonp','timeout');end(null)},5000);
+s.src=url+'&callback='+name;document.head.appendChild(s)})}
+// 애플 검색: 먼저 보통 요청(fetch), 막히면 JSONP. 둘 다 안 되면 사이트 진단 기록에 남김
+function it(params){var url='https://itunes.apple.com/search?country=KR&media=music&'+params;
+return fetch(url).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(d){once('itunes_fetch','ok');return d.results||[]})
+.catch(function(e){once('itunes_fetch',e&&e.message||e);return jsonp(url).then(function(l){if(l)once('itunes_jsonp','ok');return l||[]})})}
 function same(a,b){a=norm(a);b=norm(b);return !!a&&!!b&&(a===b||a.indexOf(b)===0||b.indexOf(a)===0)}
 function byArtist(r,artist){var n=norm(artist);return !n||norm(r.artistName).indexOf(n)>=0||n.indexOf(norm(r.artistName))>=0}
 function find(list,title,artist){var m=list.filter(function(r){return same(r.trackName,title)});
