@@ -30,7 +30,7 @@ function via(kind,url){return kind==='f'?fetch(url).then(function(r){if(!r.ok)th
 function it(params){var base='https://itunes.apple.com/search?country=KR&media=music&'+params;
 var tries=[['f',base],['j',base],['f',base.replace(/&lang=ko_kr/,'')],['j',base.replace(/&lang=ko_kr/,'')],['j',base.replace('country=KR','country=KR&lang=en_us').replace(/&lang=ko_kr/,'')]];
 if(good!==null)tries=[tries[good]].concat(tries);var log=[];
-function next(k){if(k>=tries.length){once('itunes_try',log.join(' '));return Promise.resolve([])}
+function next(k){if(k>=tries.length){via('f','https://itunes.apple.com/search?country=KR&media=music&entity=song&limit=3&term=IU').then(function(l){via('f','https://itunes.apple.com/search?media=music&entity=song&limit=3&term=IU').then(function(l2){once('itunes_try',log.join(' ')+' IU-KR:'+(l?l.length:'x')+' IU-US:'+(l2?l2.length:'x'))})});return Promise.resolve([])}
 var t=tries[k];return via(t[0],t[1]).then(function(l){log.push(t[0]+k+':'+(l?l.length:'x'));if(l&&l.length){if(good===null){good=k;once('itunes_try',log.join(' '))}return l}return next(k+1)})}
 return next(0)}
 function same(a,b){a=norm(a);b=norm(b);return !!a&&!!b&&(a===b||a.indexOf(b)===0||b.indexOf(a)===0)}

@@ -42,15 +42,18 @@ export function isMusician(desc: string): boolean {
 }
 
 async function wikiArtist(query: string) {
-  const sum = await get<{ title?: string; description?: string; extract?: string; thumbnail?: { source?: string }; type?: string }>(
-    `https://ko.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query.replace(/\s+/g, "_"))}`,
-  );
+  // 요약과 정보 상자를 함께 받아 기다리는 시간을 반으로
+  const [sum, lead] = await Promise.all([
+    get<{ title?: string; description?: string; extract?: string; thumbnail?: { source?: string }; type?: string }>(
+      `https://ko.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query.replace(/\s+/g, "_"))}`,
+    ),
+    get<{ parse?: { text?: string } }>(
+      `https://ko.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&redirects=1&prop=text&section=0&page=${encodeURIComponent(query.trim())}`,
+    ),
+  ]);
   if (!sum?.title || sum.type === "disambiguation") return null;
   const desc = `${sum.description ?? ""} ${sum.extract ?? ""}`;
   if (!isMusician(desc.slice(0, 300))) return null;
-  const lead = await get<{ parse?: { text?: string } }>(
-    `https://ko.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&redirects=1&prop=text&section=0&page=${encodeURIComponent(sum.title)}`,
-  );
   const facts = parseFacts(lead?.parse?.text ?? "", 4, ["데뷔", "활동 기간", "소속사", "레이블", "멤버", "구성원", "장르", "국적"]);
   const intro = (sum.extract ?? "").split(/(?<=다\.)\s/)[0]?.slice(0, 120);
   return { name: sum.title.replace(/\s*\(.+\)$/, ""), intro, photo: sum.thumbnail?.source, facts };

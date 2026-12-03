@@ -1,4 +1,5 @@
 import { naverBlogId } from "../blogprofile";
+import type { SearchResult } from "../types";
 import { MUSIC_SCRIPT } from "./musicscript";
 import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
@@ -393,6 +394,65 @@ function favicon(host: string) {
   return `https://icons.duckduckgo.com/ip3/${host}.ico`;
 }
 
+/** 대표 공간 고르기: 검색어의 공식 사이트(회사·제품·기관) + 위키백과 요약 */
+export function pickHero(data: SearchResponse): { official?: SearchResult; wiki?: SearchResult } {
+  const qn = data.query.replace(/\s+/g, "").toLowerCase();
+  if (qn.length < 2) return {};
+  const all = SECTIONS.flatMap((s) => data.sections[s] ?? []);
+  const official = (data.sections.website ?? []).slice(0, 6).find((r) => {
+    if (r.wiki || /wiki/.test(r.hostname)) return false;
+    let depth = 9;
+    try {
+      depth = new URL(r.url).pathname.replace(/\/(index|main|home)\.(html?|php|jsp|asp)$/i, "/").split("/").filter(Boolean).length;
+    } catch {}
+    if (depth > 1) return false;
+    const name = `${r.siteName ?? ""} ${r.title}`.replace(/\s+/g, "").toLowerCase();
+    return name.includes(qn) || r.hostname.replace(/[.-]/g, "").includes(qn);
+  });
+  const wiki = all.find((r) => r.wiki && /wikipedia\.org$|namu\.wiki$/.test(r.hostname) && r.title.replace(/\s+/g, "").toLowerCase().startsWith(qn));
+  return official || wiki ? { official, wiki } : {};
+}
+
+function HeroBlock(props: { official?: SearchResult; wiki?: SearchResult; q: string }) {
+  const o = props.official;
+  const w = props.wiki;
+  const main = o ?? w!;
+  const name = o ? o.siteName ?? cleanTitle(o.title, o.siteName) : cleanTitle(w!.title, w!.siteName).replace(/\s*[-–|].*$/, "");
+  const desc = decodeEntities((w?.description || o?.description) ?? "");
+  const image = w?.wiki?.image;
+  return (
+    <section class="sec hero">
+      <div class="hero-top">
+        <div class="hero-text">
+          <a class="hero-name" href={main.url} rel="noopener noreferrer">{name}</a>
+          {o ? (
+            <a class="hero-site" href={o.url} rel="noopener noreferrer">
+              <img src={favicon(o.hostname)} alt="" loading="lazy" onerror="this.remove()" />
+              <span>공식 사이트 · {o.hostname.replace(/^www\./, "")}</span>
+            </a>
+          ) : null}
+        </div>
+        {image ? <img class="hero-img" src={image} alt="" referrerpolicy="no-referrer" onerror="this.remove()" /> : null}
+      </div>
+      {desc ? <p class="hero-desc">{desc}</p> : null}
+      {w?.wiki?.facts.length ? (
+        <dl class="facts hero-facts">
+          {w.wiki.facts.map(([k, v]) => (
+            <div>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      <div class="hero-links">
+        {o ? <a class="hero-go" href={o.url} rel="noopener noreferrer">공식 사이트 바로 가기 ›</a> : null}
+        {w ? <a href={w.url} rel="noopener noreferrer">{w.siteName ?? (/namu/.test(w.hostname) ? "나무위키" : "위키백과")}에서 더 보기 ›</a> : null}
+      </div>
+    </section>
+  );
+}
+
 export function ResultsPage(props: {
   data: SearchResponse;
   active: Section | "all";
@@ -407,7 +467,11 @@ export function ResultsPage(props: {
 }) {
   const { data, active } = props;
   const q = encodeURIComponent(data.query);
-  const shown = SECTIONS.filter((s) => (active === "all" || active === s) && data.sections[s]?.length);
+  // 대표 공간: 전체 첫 페이지에서, 가수 카드가 없을 때 (공식 사이트·위키백과 요약)
+  const hero = active === "all" && data.page === 1 && !props.artist ? pickHero(data) : {};
+  const used = new Set([hero.official?.url, hero.wiki?.url].filter(Boolean));
+  const list = (s: Section) => (data.sections[s] ?? []).filter((r) => !used.has(r.url));
+  const shown = SECTIONS.filter((s) => (active === "all" || active === s) && list(s).length);
   const total = SECTIONS.reduce((n, s) => n + (data.sections[s]?.length ?? 0), 0);
   return (
     <Layout title={`${data.query} - 플레인서치`} bodyClass="results-page" loggedIn={props.loggedIn}>
@@ -431,6 +495,7 @@ export function ResultsPage(props: {
           결과 {total}개 · <a href={`/search?q=${q}&debug=1`}>광고 등 {data.hidden}개 걸러 냄 ›</a>
         </p>
         {props.artist ? <ArtistBlock artist={props.artist} mobile={props.mobile} /> : null}
+        {hero.official || hero.wiki ? <HeroBlock official={hero.official} wiki={hero.wiki} q={data.query} /> : null}
         {props.songs?.length ? <MusicBlock songs={props.songs} mobile={props.mobile} /> : null}
         {props.places?.length ? <PlaceBlock places={props.places} q={data.query} /> : null}
         {props.error ? <p class="empty">{props.error}</p> : null}
@@ -445,7 +510,7 @@ export function ResultsPage(props: {
         {shown.map((s) => (
           <section class="sec">
             <h2>{SECTION_LABELS[s]}</h2>
-            {data.sections[s]!.map((r) => (
+            {list(s).map((r) => (
               <article class="item">
                 <a class="item-head" href={r.url} rel="noopener noreferrer" tabindex={-1}>
                   <span class="fav">

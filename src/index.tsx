@@ -116,7 +116,7 @@ app.get("/search", async (c) => {
             return null;
           });
           c.executionCtx.waitUntil(full);
-          return Promise.race([full, new Promise<null>((r) => setTimeout(() => r(null), 1000))]);
+          return Promise.race([full, new Promise<null>((r) => setTimeout(() => r(null), 1300))]);
         })()
       : Promise.resolve(null);
   // 음악(곡·가수)도 따로 찾아 맨 위에 (0.8초까지만)
