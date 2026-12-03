@@ -125,9 +125,9 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .item a:visited h3{color:var(--visited)}
 .item a:hover h3{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .item p{margin:0;color:var(--fg);opacity:.8;line-height:1.53;font-size:var(--fs);letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.item{display:flex;flex-direction:column;align-items:stretch}
+.item{display:flex;flex-direction:column;align-items:stretch;word-break:keep-all;overflow-wrap:anywhere}
 .item-text{flex:1;min-width:0}
-.thumb{flex:none;width:148px;height:111px;margin-top:2px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--line)}
+.thumb{flex:none;width:148px;height:111px;margin-top:3px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--line)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 @media (max-width:640px){.thumb{width:108px;height:108px}}
 .strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 22px}

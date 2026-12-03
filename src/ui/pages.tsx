@@ -234,11 +234,11 @@ export function ResultsPage(props: {
                     )}
                   </span>
                 </a>
+                <a href={r.url} rel="noopener noreferrer">
+                  <h3><Hl text={cleanTitle(r.title, r.siteName)} q={data.query} /></h3>
+                </a>
                 <div class="item-body">
                   <div class="item-text">
-                    <a href={r.url} rel="noopener noreferrer">
-                      <h3><Hl text={cleanTitle(r.title, r.siteName)} q={data.query} /></h3>
-                    </a>
                     <p><Hl text={decodeEntities(r.description)} q={data.query} /></p>
                   </div>
                   {r.thumbnail && !r.images?.length ? (
