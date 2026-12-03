@@ -9,6 +9,7 @@ const UA = "Mozilla/5.0 (compatible; PlainSearchBot/1.0; +https://plainsearch.co
 const TARGETS: [string, string][] = [
   ["itunes", "https://itunes.apple.com/search?term=%EC%95%84%EC%9D%B4%EC%9C%A0&country=KR&media=music&entity=song&limit=1"],
   ["itunes_edge", "https://xhqhzbbdnntakpjyorlx.supabase.co/functions/v1/plainsearch-itunes?term=%EC%95%84%EC%9D%B4%EC%9C%A0&entity=song&limit=1"],
+  ["itunes_edge_us", "https://xhqhzbbdnntakpjyorlx.supabase.co/functions/v1/plainsearch-itunes?country=US&term=IU&entity=song&limit=1"],
   ["deezer", "https://api.deezer.com/search?q=IU&limit=1"],
   ["wikipedia", "https://ko.wikipedia.org/api/rest_v1/page/summary/%EC%95%84%EC%9D%B4%EC%9C%A0"],
   ["namu", "https://namu.wiki/w/%EC%95%84%EC%9D%B4%EC%9C%A0"],

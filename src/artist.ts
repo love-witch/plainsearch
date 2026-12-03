@@ -82,12 +82,23 @@ async function deezer(query: string) {
 interface ItItem { trackName?: string; collectionName?: string; artistName?: string; artworkUrl100?: string; previewUrl?: string; releaseDate?: string; collectionViewUrl?: string; trackViewUrl?: string }
 
 async function itunes(query: string) {
-  const base = `${ITUNES_PROXY}?country=KR&lang=ko_kr&attribute=artistTerm&term=${encodeURIComponent(query)}`;
-  const [songs, albums] = await Promise.all([
-    get<{ results?: ItItem[] }>(`${base}&entity=song&limit=15`),
-    get<{ results?: ItItem[] }>(`${base}&entity=album&limit=25`),
-  ]);
-  const mine = (i: ItItem) => clean(i.artistName ?? "").includes(clean(query));
+  const ask = async (country: string) => {
+    const base = `${ITUNES_PROXY}?country=${country}&lang=ko_kr&attribute=artistTerm&term=${encodeURIComponent(query)}`;
+    return Promise.all([
+      get<{ results?: ItItem[] }>(`${base}&entity=song&limit=15`),
+      get<{ results?: ItItem[] }>(`${base}&entity=album&limit=25`),
+    ]);
+  };
+  // 한국 스토어가 0개를 주면 미국 스토어
+  let [songs, albums] = await ask("KR");
+  if (!songs?.results?.length && !albums?.results?.length) [songs, albums] = await ask("US");
+  // 미국 스토어는 가수 이름이 영어(정승환 → Jung Seung Hwan)라서, 이름이 안 맞으면 가장 많이 나온 가수로
+  const all = [...(songs?.results ?? []), ...(albums?.results ?? [])];
+  const byName = all.some((i) => clean(i.artistName ?? "").includes(clean(query)));
+  const counts = new Map<string, number>();
+  for (const i of all) if (i.artistName) counts.set(i.artistName, (counts.get(i.artistName) ?? 0) + 1);
+  const most = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const mine = (i: ItItem) => (byName ? clean(i.artistName ?? "").includes(clean(query)) : !!most && i.artistName === most);
   const seen = new Set<string>();
   const top: Song[] = [];
   for (const i of (songs?.results ?? []).filter(mine)) {
@@ -108,7 +119,7 @@ async function itunes(query: string) {
 export async function searchArtist(env: Env, query: string): Promise<Artist | null> {
   const q = query.trim();
   if (!q || q.length > 30 || q.split(/\s+/).length > 3) return null;
-  const key = `artist:v2:${q.toLowerCase()}`;
+  const key = `artist:v3:${q.toLowerCase()}`;
   try {
     const hit = env.CACHE ? await env.CACHE.get<Artist | { none: true }>(key, "json") : null;
     if (hit) return "none" in hit ? null : hit;

@@ -63,9 +63,15 @@ export const ITUNES_PROXY = "https://xhqhzbbdnntakpjyorlx.supabase.co/functions/
 async function fromITunes(query: string): Promise<Song[]> {
   const params = new URLSearchParams({ term: query, country: "KR", media: "music", entity: "song", limit: "12", lang: "ko_kr" });
   // 애플은 클라우드플레어 IP 를 막아서(429) Supabase 의 중계(plainsearch-itunes)를 거쳐 묻는다
-  const res = await fetch(`${ITUNES_PROXY}?${params}`, { signal: AbortSignal.timeout(2500) });
-  if (!res.ok) throw new Error(`iTunes ${res.status}`);
-  const items = ((await res.json()) as { results?: ITunesItem[] }).results ?? [];
+  // 한국 스토어가 0개를 주면 미국 스토어 (한국 곡도 대부분 있음, 가수 이름은 영어일 수 있음)
+  const ask = async (country: string) => {
+    params.set("country", country);
+    const res = await fetch(`${ITUNES_PROXY}?${params}`, { signal: AbortSignal.timeout(2500) });
+    if (!res.ok) throw new Error(`iTunes ${res.status}`);
+    return ((await res.json()) as { results?: ITunesItem[] }).results ?? [];
+  };
+  let items = await ask("KR");
+  if (!items.length) items = await ask("US");
   return items
     .filter((i) => i.trackName && i.artistName)
     .map((i) => ({
@@ -131,7 +137,7 @@ async function fromDeezer(query: string): Promise<Song[]> {
 
 /** 두 곳(iTunes·Deezer)을 함께 물어 같은 곡은 합침 (한쪽이 막혀도 다른 쪽으로) */
 export async function searchMusic(env: Env, query: string): Promise<Song[]> {
-  const key = `music:v5:${query.toLowerCase()}`; // v4: iTunes + Deezer
+  const key = `music:v6:${query.toLowerCase()}`; // v4: iTunes + Deezer
   try {
     const hit = env.CACHE ? await env.CACHE.get<Song[]>(key, "json") : null;
     if (hit) return hit;
