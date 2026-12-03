@@ -7,10 +7,11 @@ const BLOCKED_HOSTS = [
   "coupang.com", "gmarket.co.kr", "auction.co.kr", "11st.co.kr", "ssg.com", "lotteon.com",
   "wemakeprice.com", "tmon.co.kr", "interpark.com", "musinsa.com", "aliexpress.com",
   "temu.com", "amazon.com", "ebay.com", "kurly.com", "ohou.se",
-  "costco.co.kr", "lottemartzetta.com", "lottemart.com", "homeplus.co.kr", "emart.com", "gsshop.com",
+  // 온라인으로만 파는 곳 (실제 매장이 있는 코스트코·이마트·홈플러스 등은 매장 안내가 나오도록 상품 페이지만 거름)
+  "lottemartzetta.com", "gsshop.com",
   "cjonmall.com", "hmall.com", "lotteimall.com", "nsmall.com", "akmall.com", "29cm.co.kr", "wconcept.co.kr",
   "zigzag.kr", "a-bly.com", "danawa.com", "enuri.com", "bunjang.co.kr", "joongna.com", "halfclub.com",
-  "oliveyoung.co.kr", "e-himart.co.kr", "lotteimall.com", "shinsegaemall.ssg.com", "kakao.gift",
+  "shinsegaemall.ssg.com", "kakao.gift",
   // 영상 페이지
   "youtube.com", "youtu.be", "m.youtube.com", "tv.naver.com", "tiktok.com", "tv.kakao.com",
   // 콘텐츠 농장·자동생성이 많은 곳 (계속 보강)
@@ -71,7 +72,19 @@ const CONTENT_HOSTS = [
 
 const MUSIC_HOSTS = ["melon.com", "genie.co.kr", "music.bugs.co.kr", "vibe.naver.com", "flo.com", "spotify.com"];
 
-const PLACE_HOSTS = ["map.naver.com", "place.map.kakao.com", "map.kakao.com", "diningcode.com", "catchtable.co.kr"];
+const PLACE_HOSTS = [
+  "map.naver.com", "m.place.naver.com", "pcmap.place.naver.com", "place.naver.com", "place.map.kakao.com", "map.kakao.com",
+  "diningcode.com", "catchtable.co.kr", "mangoplate.com", "siksinhot.com", "visitkorea.or.kr", "korean.visitkorea.or.kr",
+  "visitjeju.net", "visitseoul.net", "visitbusan.net", "tripadvisor.co.kr", "tripadvisor.com", "jejuolle.org",
+];
+
+/** 실제 장소(가게·관광지) 안내 신호: 주소·영업시간·오시는 길 … — 이런 곳은 판매 신호가 있어도 거르지 않음 */
+const PLACE_SIGNALS =
+  /(영업\s*시간|운영\s*시간|오시는\s*길|찾아오시는|매장\s*(안내|찾기|위치|정보)|지점\s*안내|주차\s*(가능|안내|정보)|입장료|관람\s*시간|휴무일|정기\s*휴무|(도|시|군|구)\s+\S+(로|길)\s*\d+|\S+(동|읍|면)\s+\d+(-\d+)?번?지?)/;
+
+export function looksLikePlace(r: Pick<RawResult, "title" | "description" | "extraSnippets">): boolean {
+  return PLACE_SIGNALS.test([r.title, r.description, ...(r.extraSnippets ?? [])].join(" "));
+}
 
 /** 광고·협찬·체험단 표시 문구 (가중치) */
 const AD_SIGNALS: [RegExp, number][] = [
@@ -157,7 +170,9 @@ export function filterResults(raw: RawResult[], extraBlocked: string[] = []): Fi
     }
     const host = hostnameOf(r.url);
     const section = classify(r, host);
-    const shop = section === "website" ? shopScore(r) : 0;
+    // 가게·관광지 안내 페이지는 판매 신호가 있어도 살림 (온라인 상품 페이지만 거름)
+    const place = section === "website" && looksLikePlace(r);
+    const shop = section === "website" && !place ? shopScore(r) : 0;
     if (shop >= HIDE_THRESHOLD) {
       hidden++;
       hiddenItems.push({ title: r.title, url: r.url, reason: `상품 판매 페이지 (점수 ${shop})` });
@@ -170,7 +185,7 @@ export function filterResults(raw: RawResult[], extraBlocked: string[] = []): Fi
       hiddenItems.push({ title: r.title, url: r.url, reason: `광고·협찬·AI 의심 점수 ${score}` });
       continue;
     }
-    kept.push({ ...r, hostname: host, section, adScore: score });
+    kept.push({ ...r, hostname: host, section: place ? "place" : section, adScore: score });
   }
   return { kept, hidden, hiddenItems };
 }

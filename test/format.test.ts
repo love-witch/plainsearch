@@ -63,7 +63,7 @@ describe("쇼핑 거르기·공식 사이트", () => {
     expect(shopScore({ title: "삼양라면 (120G*5)", description: "상품 고시 정보: 상품품목코드: 가공식품 · 상품판매코드: 8801073102545" })).toBeGreaterThanOrEqual(0.6);
     expect(shopScore({ title: "삼양라면", description: "삼양라면은 대한민국의 식료품 회사인 삼양식품에서 제조 중인 라면이다." })).toBeLessThan(0.6);
     const out = filterResults([
-      { title: "x", url: "https://www.costco.co.kr/Foods/p/123", description: "", source: "web" },
+      { title: "x", url: "https://www.costco.co.kr/Foods/Processed-Food/p/652133", description: "", source: "web" },
       { title: "y", url: "https://lottemartzetta.com/products/OS8801073102545/details", description: "", source: "web" },
     ]);
     expect(out.kept.length).toBe(0);
@@ -79,4 +79,18 @@ import { breadcrumb } from "../src/format";
 it("위키 주소에서 /w/ 빼기", () => {
   expect(breadcrumb("https://namu.wiki/w/재혼%20황후")).toBe("namu.wiki › 재혼 황후");
   expect(breadcrumb("https://ko.wikipedia.org/wiki/삼양라면")).toBe("ko.wikipedia.org › 삼양라면");
+});
+
+import { looksLikePlace } from "../src/filter";
+describe("실제 장소는 살리기", () => {
+  it("매장 안내·관광지는 거르지 않음", () => {
+    const store = { title: "코스트코 양재점", url: "https://www.costco.co.kr/store-finder/Yangjae", description: "영업시간 10:00~22:00 · 서울 서초구 양재대로 159 · 주차 가능", source: "web" } as const;
+    expect(looksLikePlace(store)).toBe(true);
+    const out = filterResults([store]);
+    expect(out.kept.length).toBe(1);
+    const spot = { title: "성산일출봉", url: "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500349", description: "입장료 5,000원 · 관람시간 07:00~19:00", source: "web" } as const;
+    const o2 = filterResults([spot]);
+    expect(o2.kept.length).toBe(1);
+    expect(o2.kept[0].section).toBe("place");
+  });
 });
