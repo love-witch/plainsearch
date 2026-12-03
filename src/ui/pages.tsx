@@ -4,6 +4,7 @@ import { CSS } from "./styles";
 import { SECTIONS, SECTION_LABELS, type SearchResponse, type Section } from "../types";
 import type { Weather } from "../weather";
 import { BUSINESS } from "../legal";
+import { formatDistance, type Place } from "../places";
 import { breadcrumb, cleanTitle, decodeEntities, isWellKnown, relativeAge, splitHighlight } from "../format";
 
 /** 통합 계정 창구 (약관·개인정보처리방침·탈퇴) */
@@ -173,6 +174,33 @@ function Pager(props: { q: string; section: string; page: number; more: boolean 
   );
 }
 
+/** 장소 묶음 (네이버 플레이스처럼): 이름·분류·거리·주소 + 전화·길찾기 */
+function PlaceBlock(props: { places: Place[]; q: string }) {
+  return (
+    <section class="sec places">
+      <h2>장소</h2>
+      {props.places.map((p) => (
+        <article class="place">
+          <a class="pl-main" href={p.url} rel="noopener noreferrer">
+            <span class="pl-name">{p.name}</span>
+            <span class="pl-cat">{p.category}</span>
+          </a>
+          <div class="pl-sub">
+            {formatDistance(p.distance) ? <span class="pl-dist">{formatDistance(p.distance)}</span> : null}
+            <span class="pl-addr">{p.address}</span>
+          </div>
+          <div class="pl-btns">
+            {p.phone ? <a href={`tel:${p.phone.replace(/[^0-9+]/g, "")}`}>전화 {p.phone}</a> : null}
+            <a href={`https://map.kakao.com/link/to/${encodeURIComponent(p.name)},${p.lat},${p.lng}`} rel="noopener noreferrer">길찾기</a>
+            <a href={p.url} rel="noopener noreferrer">상세 정보</a>
+          </div>
+        </article>
+      ))}
+      <a class="pl-more" href={`https://map.kakao.com/?q=${encodeURIComponent(props.q)}`} rel="noopener noreferrer">지도에서 더 보기 ›</a>
+    </section>
+  );
+}
+
 function favicon(host: string) {
   return `https://icons.duckduckgo.com/ip3/${host}.ico`;
 }
@@ -181,6 +209,7 @@ export function ResultsPage(props: {
   data: SearchResponse;
   active: Section | "all";
   side?: { popular: string[]; weather: Weather | null };
+  places?: Place[];
   loggedIn?: boolean;
   error?: string;
   debug?: boolean;
@@ -210,6 +239,7 @@ export function ResultsPage(props: {
         <p class="meta">
           결과 {total}개 · <a href={`/search?q=${q}&debug=1`}>광고 등 {data.hidden}개 걸러 냄 ›</a>
         </p>
+        {props.places?.length ? <PlaceBlock places={props.places} q={data.query} /> : null}
         {props.error ? <p class="empty">{props.error}</p> : null}
         {!props.error && shown.length === 0 ? (
           <p class="empty">

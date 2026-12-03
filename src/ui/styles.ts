@@ -212,4 +212,17 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .who .crumb{display:flex;min-width:0}
 .who .crumb .addr{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who .crumb .age{flex:none;margin-left:4px;white-space:nowrap}
+/* 장소 묶음 */
+.places .place{padding:12px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.places .place:last-of-type{border-bottom:0}
+.pl-main{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pl-name{font-size:calc(var(--fs) + 2px);color:var(--link)}
+.pl-cat{font-size:13px;color:var(--muted)}
+.pl-sub{display:flex;gap:8px;margin-top:3px;font-size:14px;color:var(--fg);opacity:.8;min-width:0}
+.pl-dist{flex:none;font-weight:500}
+.pl-addr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-btns{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.pl-btns::-webkit-scrollbar{display:none}
+.pl-btns a{flex:none;height:32px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;color:var(--fg)}
+.pl-more{display:block;text-align:center;padding:12px 0 4px;font-size:14px;color:var(--muted)}
 `;

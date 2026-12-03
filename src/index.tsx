@@ -3,6 +3,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { runSearchFor } from "./search";
 import { koreanizeNames, learnNames } from "./sitenames";
 import { attachWikiCards } from "./wiki";
+import { searchPlaces, type Place } from "./places";
 import { logSearch, popularQueries, pruneLogs, purgeWithdrawn } from "./db";
 import { getWeather } from "./weather";
 import { AboutPage, ContactPage, DocPage, HomePage, LeavePage, MessagePage, ResultsPage } from "./ui/pages";
@@ -88,6 +89,17 @@ app.get("/search", async (c) => {
     quick(popularQueries(c.env), [] as string[]),
     quick(getWeather(c.req.raw.cf as { latitude?: string; longitude?: string; city?: string } | undefined, c.env.CACHE), null),
   ]).then(([popular, weather]) => ({ popular, weather }));
+  // 장소(가게·관광지)는 지도 데이터에서 따로 찾아 맨 위에 (0.8초까지만 기다림)
+  const placesP: Promise<Place[]> =
+    pageNo === 1 && (active === "all" || active === "place")
+      ? Promise.race([
+          searchPlaces(c.env, q.trim(), c.req.raw.cf as { latitude?: string; longitude?: string } | undefined).catch((e) => {
+            console.error("places", e);
+            return [] as Place[];
+          }),
+          new Promise<Place[]>((r) => setTimeout(() => r([]), 800)),
+        ])
+      : Promise.resolve([]);
   try {
     const bg = (p: Promise<unknown>) => c.executionCtx.waitUntil(p);
     const data = await runSearchFor(c.env, q, active, pageNo, bg);
@@ -104,10 +116,10 @@ app.get("/search", async (c) => {
     );
     // 사이트 이름을 한글로 (모르는 사이트는 뒤에서 배워 두고 다음 검색부터)
     const all = Object.values(data.sections).flatMap((l) => l ?? []);
-    const [side, me, unknownHosts] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all), attachWikiCards(c.env, all, bg)]);
+    const [side, me, unknownHosts, , places] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all), attachWikiCards(c.env, all, bg), placesP]);
     if (unknownHosts.length) c.executionCtx.waitUntil(learnNames(c.env, unknownHosts));
     c.header("Cache-Control", "private, max-age=60");
-    return c.html(page(<ResultsPage data={data} active={active} side={side} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));
+    return c.html(page(<ResultsPage data={data} active={active} side={side} places={places} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));
   } catch (e) {
     console.error(e);
     const empty = { query: q, sections: {}, hidden: 0, hiddenItems: [], rawCount: 0, cached: false, page: 1, more: false };

@@ -5,6 +5,8 @@ export interface Env {
   /** 서비스 연결 → 플레인홉(minihp) Worker: 통합 문서 조각을 불러옴 */
   HUB?: Fetcher;
   BRAVE_API_KEY?: string;
+  /** 카카오 로컬 API 키 (장소 검색, 비밀값) */
+  KAKAO_REST_KEY?: string;
   MOCK_SEARCH?: string;
   CACHE_TTL_SECONDS?: string;
   /** 통합 로그인 확인표 서명 키 (플레인홉·프레이홉과 같은 값, 비밀값) */
