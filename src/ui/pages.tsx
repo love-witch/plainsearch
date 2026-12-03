@@ -1,3 +1,4 @@
+import { MUSIC_SCRIPT } from "./musicscript";
 import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
 import { CSS } from "./styles";
@@ -185,7 +186,7 @@ function MusicBlock(props: { songs: Song[]; mobile?: boolean }) {
   return (
     <section class="sec music">
       <h2>음악</h2>
-      <div class="mu-head">
+      <div class="mu-head" data-t={top.title} data-a={top.artist}>
         <div class="mu-head-text">
           <a class="mu-title" href={songLink(top, mob)} rel="noopener noreferrer">{top.title}</a>
           <div class="mu-meta">{["노래", top.artist, top.date].filter(Boolean).join(" · ")}</div>
@@ -209,7 +210,7 @@ function MusicBlock(props: { songs: Song[]; mobile?: boolean }) {
         <div class="mu-svc">
           <span class="mu-where-label">듣기</span>
           {musicLinks(top, mob).map((l) => (
-            <a href={l.href} rel="noopener noreferrer">
+            <a href={l.href} rel="noopener noreferrer" data-svc={l.label}>
               <i style={`background:${SERVICE_COLOR[l.label] ?? "#888"}`}>{l.label.slice(0, 1)}</i>
               {l.label}
             </a>
@@ -229,7 +230,7 @@ function MusicBlock(props: { songs: Song[]; mobile?: boolean }) {
           </div>
         </a>
         {top.album ? (
-          <a class="mu-card" href={songLink(top, mob)} rel="noopener noreferrer">
+          <a class="mu-card mu-album" href={songLink(top, mob)} rel="noopener noreferrer">
             <div class="mu-label">수록앨범</div>
             <div class="mu-card-row">
               {top.art ? <img src={top.art} alt="" referrerpolicy="no-referrer" onerror="this.remove()" /> : <span class="mu-avatar">♪</span>}
@@ -237,13 +238,13 @@ function MusicBlock(props: { songs: Song[]; mobile?: boolean }) {
             </div>
           </a>
         ) : null}
-        <a class="mu-card" href={lyricsLink(top, mob)} rel="noopener noreferrer">
+        <a class="mu-card mu-lyr" href={lyricsLink(top, mob)} rel="noopener noreferrer">
           <div class="mu-label">가사</div>
-          <div class="mu-card-row"><span class="mu-avatar">가</span><span><b>가사 보기</b><em>곡 페이지</em></span></div>
+          <div class="mu-card-row"><span><b>가사 보기</b><em>곡 페이지 ›</em></span></div>
         </a>
       </div>
       {rest.map((s) => (
-        <article class="song">
+        <article class="song" data-t={s.title} data-a={s.artist} data-al={s.album ? "1" : undefined} data-y={s.date ? "1" : undefined}>
           <a href={songLink(s, mob)} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
             {s.art ? <img class="sg-art" src={s.art} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /> : <span class="sg-art" />}
           </a>
@@ -271,10 +272,7 @@ function MusicBlock(props: { songs: Song[]; mobile?: boolean }) {
 
 /** 미리 듣기 버튼 (한 곡씩) + 미리 듣기 바 바탕을 앨범 색으로 */
 function PlayerScript() {
-  return (
-    <script>{raw(`(function(){var a=null,cur=null;document.querySelectorAll('.sg-play').forEach(function(b){b.addEventListener('click',function(){if(cur===b){a.pause();b.classList.remove('on');cur=null;return}if(a){a.pause();cur&&cur.classList.remove('on')}a=new Audio(b.dataset.src);a.play().catch(function(){});b.classList.add('on');cur=b;a.onended=function(){b.classList.remove('on');cur=null}})});
-var p=document.querySelector('.mu-player'),im=p&&p.querySelector('.mu-p-art');if(im){var f=function(){try{var c=document.createElement('canvas');c.width=c.height=8;var x=c.getContext('2d');x.drawImage(im,0,0,8,8);var d=x.getImageData(0,0,8,8).data,r=0,g=0,bl=0,n=0;for(var i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];bl+=d[i+2];n++}r=r/n*.55|0;g=g/n*.55|0;bl=bl/n*.55|0;p.style.background='rgb('+r+','+g+','+bl+')'}catch(e){}};im.complete?f():im.addEventListener('load',f)}})();`)}</script>
-  );
+  return <script>{raw(MUSIC_SCRIPT)}</script>;
 }
 
 /** 가수 카드 (네이버처럼): 사진·소개·정보, 대표곡(미리 듣기), 발매 앨범, 들을 수 있는 곳 */
@@ -290,7 +288,7 @@ function ArtistBlock(props: { artist: Artist; mobile?: boolean }) {
     { label: "유튜브", href: `https://${mob ? "m" : "www"}.youtube.com/results?search_query=${q}` },
   ];
   return (
-    <section class="sec music artist">
+    <section class="sec music artist" data-artist={a.name}>
       <h2>가수</h2>
       <div class="ar-head">
         {a.photo ? <img class="ar-photo" src={a.photo} alt="" referrerpolicy="no-referrer" onerror="this.remove()" /> : <span class="ar-photo ar-none">{a.name.slice(0, 1)}</span>}
@@ -320,11 +318,12 @@ function ArtistBlock(props: { artist: Artist; mobile?: boolean }) {
           ))}
         </div>
       </div>
+      <div class="ar-top">
       {a.top.length ? (
         <>
           <h3 class="ar-sub">대표곡</h3>
           {a.top.map((s, i) => (
-            <article class="song">
+            <article class="song" data-t={s.title}>
               <span class="ar-rank">{i + 1}</span>
               {s.art ? <img class="sg-art" src={s.art} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /> : <span class="sg-art" />}
               <div class="sg-text">
@@ -340,6 +339,8 @@ function ArtistBlock(props: { artist: Artist; mobile?: boolean }) {
           ))}
         </>
       ) : null}
+      </div>
+      <div class="ar-al">
       {a.albums.length ? (
         <>
           <h3 class="ar-sub">발매 앨범</h3>
@@ -354,6 +355,7 @@ function ArtistBlock(props: { artist: Artist; mobile?: boolean }) {
           </div>
         </>
       ) : null}
+      </div>
       <PlayerScript />
     </section>
   );
