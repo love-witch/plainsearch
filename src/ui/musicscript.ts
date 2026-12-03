@@ -32,13 +32,15 @@ function byArtist(r,artist){var n=norm(artist);return !n||norm(r.artistName).ind
 function find(list,title,artist){var m=list.filter(function(r){return same(r.trackName,title)});
 return m.filter(function(r){return byArtist(r,artist)})[0]||null}
 // 애플은 가수 이름을 영어로 적기도 해서(정승환 → Jung Seung Hwan), '노래+가수'로 찾은 결과에서는 제목만 맞아도 받는다
-function song(title,artist){return it('entity=song&limit=15&lang=ko_kr&term='+encodeURIComponent(title+' '+artist)).then(function(l){
-var r=find(l,title,artist)||l.filter(function(r){return same(r.trackName,title)&&!/[\\uac00-\\ud7a3]/.test(r.artistName)})[0];if(r)return r;
-return it('entity=song&limit=25&lang=ko_kr&term='+encodeURIComponent(title)).then(function(l2){return find(l2,title,artist)})})}
+function loose(l,title,artist){return find(l,title,artist)||l.filter(function(r){return same(r.trackName,title)&&!/[가-힣]/.test(r.artistName)})[0]}
+function song(title,artist,tell){return it('entity=song&limit=15&lang=ko_kr&term='+encodeURIComponent(title+' '+artist)).then(function(l){
+var r=loose(l,title,artist);if(r||!tell){if(tell)once('itunes_top','1:'+l.length+':'+r.trackName+'/'+r.artistName);return r||null}
+return it('entity=song&limit=25&lang=ko_kr&term='+encodeURIComponent(title)).then(function(l2){var r2=loose(l2,title,artist);
+once('itunes_top','2:'+l.length+'/'+l2.length+':'+(r2?r2.trackName+'/'+r2.artistName:'none')+' | '+l2.slice(0,4).map(function(x){return x.trackName+'/'+x.artistName}).join(', '));return r2||null})})}
 function tint(p){var im=p.querySelector('.mu-p-art');if(!im)return;var f=function(){try{var c=document.createElement('canvas');c.width=c.height=8;var x=c.getContext('2d');x.drawImage(im,0,0,8,8);var d=x.getImageData(0,0,8,8).data,r=0,g=0,b=0,n=0;for(var i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];n++}p.style.background='rgb('+(r/n*.55|0)+','+(g/n*.55|0)+','+(b/n*.55|0)+')'}catch(e){}};im.complete&&im.naturalWidth?f():im.addEventListener('load',f)}
 function playBtn(r,big){return '<button type="button" class="sg-play'+(big?' big':'')+'" data-src="'+esc(r.previewUrl)+'" aria-label="'+esc(r.trackName)+' 30초 미리 듣기">'+PLAY+'</button>'}
 function fillTop(box){var h=box.querySelector('.mu-head');if(!h)return Promise.resolve();
-return song(h.dataset.t,h.dataset.a).then(function(r){if(!r)return;
+return song(h.dataset.t,h.dataset.a,1).then(function(r){if(!r)return;
 var meta=h.querySelector('.mu-meta');if(meta&&!/\\d{4}\\./.test(meta.textContent)&&r.releaseDate)meta.textContent+=' · '+day(r.releaseDate);
 if(!h.querySelector('.mu-head-art')&&r.artworkUrl100)h.insertAdjacentHTML('beforeend','<img class="mu-head-art" src="'+esc(art(r.artworkUrl100,300))+'" alt="">');
 if(!box.querySelector('.mu-player')&&r.previewUrl){h.insertAdjacentHTML('afterend','<div class="mu-player"><img class="mu-p-art" src="'+esc(art(r.artworkUrl100,200))+'" alt="" crossorigin="anonymous"><div class="mu-p-text"><div class="mu-p-title">'+esc(h.dataset.t)+'</div><div class="mu-p-artist">'+esc(h.dataset.a)+'</div><span class="mu-p-badge">미리 듣기</span></div>'+playBtn(r,true)+'</div>')}
@@ -47,7 +49,7 @@ var ap=box.querySelector('.mu-svc a[data-svc="애플뮤직"]');if(ap&&r.trackVie
 var cards=box.querySelector('.mu-cards');if(cards&&!cards.querySelector('.mu-album')&&r.collectionName){var first=cards.querySelector('.mu-card');
 var html='<a class="mu-card mu-album" href="'+esc(r.collectionViewUrl||r.trackViewUrl||'#')+'" rel="noopener noreferrer"><div class="mu-label">수록앨범</div><div class="mu-card-row"><img src="'+esc(art(r.artworkUrl100,100))+'" alt=""><span><b>'+esc(albumName(r.collectionName))+'</b><em>'+albumKind(r.collectionName)+'</em></span></div></a>';
 first?first.insertAdjacentHTML('afterend',html):cards.insertAdjacentHTML('afterbegin',html)}})}
-function fillRow(row){return song(row.dataset.t,row.dataset.a).then(function(r){if(!r)return;
+function fillRow(row){return song(row.dataset.t,row.dataset.a,1).then(function(r){if(!r)return;
 var sub=row.querySelector('.sg-sub');if(sub&&!row.dataset.al&&r.collectionName)sub.textContent+=' · '+albumName(r.collectionName);
 if(sub&&!row.dataset.y&&r.releaseDate)sub.textContent+=' · '+r.releaseDate.slice(0,4);
 var a=row.querySelector('span.sg-art');if(a&&r.artworkUrl100)a.outerHTML='<img class="sg-art" src="'+esc(art(r.artworkUrl100,100))+'" alt="">';
