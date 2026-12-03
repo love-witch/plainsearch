@@ -36,6 +36,8 @@ export interface RawResult {
   age?: string;
   thumbnail?: string;
   source: "web" | "news";
+  /** 블로그 본문에서 뽑은 사진 (최대 4장) */
+  images?: string[];
 }
 
 export interface SearchResult extends RawResult {
@@ -58,4 +60,8 @@ export interface SearchResponse {
   hiddenItems: HiddenItem[];
   rawCount: number;
   cached: boolean;
+  /** 지금 페이지 (1부터) */
+  page: number;
+  /** 다음 페이지가 있는지 */
+  more: boolean;
 }

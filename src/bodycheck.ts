@@ -42,6 +42,39 @@ export function htmlToText(html: string): string {
 export interface Verdict {
   ad: boolean;
   reason: string;
+  /** 본문 사진 (네이버처럼 결과 아래에 여러 장) */
+  images?: string[];
+}
+
+/** 블로그·카페 사진 서버 (아이콘·스티커·프로필 사진은 제외) */
+const PHOTO_HOST = /^(?:postfiles|blogfiles|mblogthumb-phinf|cafeptthumb-phinf|post-phinf)\.pstatic\.net$|^(?:blog\.kakaocdn\.net|img1\.daumcdn\.net|t1\.daumcdn\.net)$/;
+const SKIP = /sticker|emoticon|emoji|icon|logo|profile|sprite|blank|spacer|static\/|\.gif(?:$|\?)|storep-phinf|blogpfthumb/i;
+
+/** 본문 HTML 에서 사진 주소 뽑기 (최대 4장, 같은 사진 한 번) */
+export function extractImages(html: string, baseUrl: string): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const re = /<img\b[^>]*?(?:data-lazy-src|data-src|data-original|src)\s*=\s*["']([^"']+)["'][^>]*>/gi;
+  for (const m of html.matchAll(re)) {
+    let src = m[1].replace(/&amp;/g, "&");
+    try {
+      const u = new URL(src, baseUrl);
+      if (u.protocol !== "https:" && u.protocol !== "http:") continue;
+      if (!PHOTO_HOST.test(u.hostname) || SKIP.test(u.pathname + u.search)) continue;
+      u.protocol = "https:";
+      // 네이버 사진은 작은 크기로 (빠르게)
+      if (u.hostname.endsWith("pstatic.net")) u.searchParams.set("type", "w400");
+      src = u.toString();
+    } catch {
+      continue;
+    }
+    const key = src.split("?")[0];
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(src);
+    if (out.length >= 4) break;
+  }
+  return out;
 }
 
 /** 본문 HTML로 광고 여부 판정 */
@@ -68,7 +101,9 @@ async function fetchVerdict(url: string): Promise<Verdict | null> {
     });
     if (!res.ok || !(res.headers.get("content-type") ?? "").includes("html")) return null;
     const html = (await res.text()).slice(0, MAX_HTML);
-    return judgeBody(html);
+    const v = judgeBody(html);
+    if (!v.ad) v.images = extractImages(html, res.url || url);
+    return v;
   } catch {
     return null;
   }
@@ -83,7 +118,7 @@ export async function checkBodies(
   const verdicts = new Map<string, Verdict>();
   await Promise.all(
     targets.map(async (r) => {
-      const key = `body:v1:${r.url}`;
+      const key = `body:v2:${r.url}`; // v2: 사진 포함
       let v: Verdict | null = null;
       try {
         v = env.CACHE ? await env.CACHE.get<Verdict>(key, "json") : null;
@@ -104,7 +139,7 @@ export async function checkBodies(
   for (const r of items) {
     const v = verdicts.get(r.url);
     if (v?.ad) hiddenItems.push({ title: r.title, url: r.url, reason: v.reason });
-    else kept.push(r);
+    else kept.push(v?.images?.length ? { ...r, images: v.images } : r);
   }
   return { kept, hiddenItems };
 }

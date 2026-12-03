@@ -152,6 +152,27 @@ function Hl(props: { text: string; q: string }) {
   return <>{splitHighlight(props.text, props.q).map(([t, on]) => (on ? <b class="hl">{t}</b> : t))}</>;
 }
 
+/** 맨 아래 페이지 번호 (누르면 그 페이지로) */
+function Pager(props: { q: string; section: string; page: number; more: boolean }) {
+  const { page, more } = props;
+  if (page === 1 && !more) return null;
+  const last = Math.min(10, more ? Math.max(page + 4, 5) : page);
+  const first = Math.max(1, Math.min(page - 2, last - 4));
+  const href = (p: number) =>
+    `/search?q=${encodeURIComponent(props.q)}${props.section !== "all" ? `&s=${props.section}` : ""}${p > 1 ? `&p=${p}` : ""}`;
+  const nums: number[] = [];
+  for (let i = first; i <= last; i++) nums.push(i);
+  return (
+    <nav class="pager" aria-label="페이지">
+      {page > 1 ? <a class="pg-arrow" href={href(page - 1)} aria-label="이전 페이지">‹</a> : <span class="pg-arrow off">‹</span>}
+      {nums.map((n) =>
+        n === page ? <span class="pg on" aria-current="page">{n}</span> : <a class="pg" href={href(n)}>{n}</a>,
+      )}
+      {page < last ? <a class="pg-arrow" href={href(page + 1)} aria-label="다음 페이지">›</a> : <span class="pg-arrow off">›</span>}
+    </nav>
+  );
+}
+
 function favicon(host: string) {
   return `https://icons.duckduckgo.com/ip3/${host}.ico`;
 }
@@ -206,8 +227,15 @@ export function ResultsPage(props: {
                     <h3><Hl text={cleanTitle(r.title, r.siteName)} q={data.query} /></h3>
                   </a>
                   <p><Hl text={decodeEntities(r.description)} q={data.query} /></p>
+                  {r.images?.length ? (
+                    <a class="gallery" href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
+                      {r.images.map((src) => (
+                        <img src={src} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />
+                      ))}
+                    </a>
+                  ) : null}
                 </div>
-                {r.thumbnail ? (
+                {r.thumbnail && !r.images?.length ? (
                   <a class="thumb" href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
                     <img src={r.thumbnail} alt="" loading="lazy" onerror="this.parentNode.remove()" />
                   </a>
@@ -227,6 +255,7 @@ export function ResultsPage(props: {
             ))}
           </section>
         ) : null}
+        <Pager q={data.query} section={active} page={data.page} more={data.more} />
         {props.side?.popular.length ? (
           <section class="more-q">
             <h2>다른 사람들이 찾는 검색어</h2>

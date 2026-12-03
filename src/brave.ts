@@ -14,6 +14,7 @@ interface BraveWebItem {
 }
 
 interface BraveResponse {
+  query?: { more_results_available?: boolean };
   web?: { results?: BraveWebItem[] };
   news?: { results?: BraveWebItem[] };
 }
@@ -45,7 +46,11 @@ export interface BraveOptions {
   offset?: number;
 }
 
-export async function braveSearch(query: string, apiKey: string, opts: BraveOptions = {}): Promise<RawResult[]> {
+export async function braveSearch(
+  query: string,
+  apiKey: string,
+  opts: BraveOptions = {},
+): Promise<{ results: RawResult[]; more: boolean }> {
   const params = new URLSearchParams({
     q: query,
     country: opts.country ?? "KR",
@@ -68,5 +73,8 @@ export async function braveSearch(query: string, apiKey: string, opts: BraveOpti
     throw new Error(`Brave API ${res.status}: ${(await res.text()).slice(0, 200)}`);
   }
   const data = (await res.json()) as BraveResponse;
-  return [...toRaw(data.web?.results, "web"), ...toRaw(data.news?.results, "news")];
+  return {
+    results: [...toRaw(data.web?.results, "web"), ...toRaw(data.news?.results, "news")],
+    more: data.query?.more_results_available ?? false,
+  };
 }

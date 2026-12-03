@@ -16,3 +16,24 @@ describe("본문 광고 확인", () => {
     expect(judgeBody(`<p>주말에 다녀왔어요. 내돈내산 후기입니다.</p>`).ad).toBe(false);
   });
 });
+
+import { extractImages } from "../src/bodycheck";
+describe("블로그 사진 뽑기", () => {
+  it("네이버 블로그 사진만, 작은 크기로, 최대 4장", () => {
+    const html = `
+      <img src="https://blogpfthumb-phinf.pstatic.net/p.jpg">
+      <img src="https://storep-phinf.pstatic.net/sticker.png">
+      <img src="https://mblogthumb-phinf.pstatic.net/a.jpg?type=w80_blur" data-lazy-src="https://mblogthumb-phinf.pstatic.net/a.jpg?type=w800">
+      <img data-lazy-src="https://mblogthumb-phinf.pstatic.net/b.jpg?type=w800">
+      <img src="https://mblogthumb-phinf.pstatic.net/b.jpg?type=w800">
+      <img src="https://example.com/ad.jpg">
+      <img src="https://blog.kakaocdn.net/dn/c.jpg"><img src="https://blog.kakaocdn.net/dn/d.jpg"><img src="https://blog.kakaocdn.net/dn/e.jpg">`;
+    const out = extractImages(html, "https://m.blog.naver.com/x/1");
+    expect(out).toEqual([
+      "https://mblogthumb-phinf.pstatic.net/a.jpg?type=w400",
+      "https://mblogthumb-phinf.pstatic.net/b.jpg?type=w400",
+      "https://blog.kakaocdn.net/dn/c.jpg",
+      "https://blog.kakaocdn.net/dn/d.jpg",
+    ]);
+  });
+});

@@ -75,15 +75,17 @@ app.get("/search", async (c) => {
   if (!q) return c.redirect("/");
   const s = c.req.query("s") as Section | undefined;
   const active = s && (SECTIONS as readonly string[]).includes(s) ? s : "all";
+  const pageNo = Number(c.req.query("p") ?? 1) || 1;
   // 사이드(인기 검색어·날씨)는 검색과 동시에 가져오고, 실패해도 검색 화면은 그대로
   const sideP = Promise.all([
     popularQueries(c.env),
     getWeather(c.req.raw.cf as { latitude?: string; longitude?: string; city?: string } | undefined, c.env.CACHE),
   ]).then(([popular, weather]) => ({ popular, weather }));
   try {
-    const data = await runSearch(c.env, q);
+    const data = await runSearch(c.env, q, pageNo);
     const total = Object.values(data.sections).reduce((n, l) => n + (l?.length ?? 0), 0);
-    c.executionCtx.waitUntil(
+    // 검색 기록은 첫 페이지만 (인기 검색어가 페이지 넘김으로 부풀지 않게)
+    if (data.page === 1) c.executionCtx.waitUntil(
       logSearch(c.env, {
         query: data.query,
         section: active === "all" ? null : active,
@@ -97,7 +99,7 @@ app.get("/search", async (c) => {
     return c.html(page(<ResultsPage data={data} active={active} side={side} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));
   } catch (e) {
     console.error(e);
-    const empty = { query: q, sections: {}, hidden: 0, hiddenItems: [], rawCount: 0, cached: false };
+    const empty = { query: q, sections: {}, hidden: 0, hiddenItems: [], rawCount: 0, cached: false, page: 1, more: false };
     return c.html(
       page(<ResultsPage data={empty} active={active} side={await sideP} error="검색 서버에 잠시 문제가 있어요. 조금 뒤 다시 시도해 주세요." />),
       502,
@@ -110,7 +112,7 @@ app.get("/api/search", async (c) => {
   const q = c.req.query("q")?.trim();
   if (!q) return c.json({ error: "q is required" }, 400);
   try {
-    return c.json(await runSearch(c.env, q));
+    return c.json(await runSearch(c.env, q, Number(c.req.query("p") ?? 1) || 1));
   } catch (e) {
     console.error(e);
     return c.json({ error: "upstream_error" }, 502);
