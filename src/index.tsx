@@ -237,6 +237,8 @@ app.get("/bp/:id", async (c) => {
   if (!/^[\w-]{2,40}$/.test(id)) return c.redirect(fallback, 302);
   const p = await getProfile(c.env, id);
   c.header("Cache-Control", p ? "public, max-age=86400" : "no-store");
+  // ?j=1 이면 이름·주인 이름도 (검색 화면이 처음 보는 블로그의 이름을 채울 때)
+  if (c.req.query("j")) return c.json({ name: p?.name ?? null, author: p?.author ?? null, avatar: p?.avatar ?? null });
   return c.redirect(p?.avatar ?? fallback, 302);
 });
 

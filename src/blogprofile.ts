@@ -5,7 +5,7 @@ import type { Env, SearchResult } from "./types";
 import { withinBudget, type Background } from "./budget";
 import { decodeEntities } from "./format";
 
-type Profile = { name?: string; avatar?: string };
+export type Profile = { name?: string; avatar?: string; author?: string };
 
 /** 네이버 블로그 글 주소에서 블로그 아이디 */
 export function naverBlogId(url: string): string | null {
@@ -30,9 +30,11 @@ export function parseRss(xml: string): Profile {
   const name = text(head.match(/<title>([\s\S]*?)<\/title>/i)?.[1]);
   let avatar = text(image);
   if (avatar) avatar = avatar.replace(/^http:/, "https:");
+  const author = text(xml.match(/<author>([\s\S]*?)<\/author>/i)?.[1]);
   return {
     name: name && name.length <= 40 ? name : undefined,
     avatar: avatar && /^https:\/\/[^\s"'<>]{8,300}$/.test(avatar) ? avatar : undefined,
+    author: author && author.length <= 30 && !/^[\w.-]+$/.test(author) ? author : undefined,
   };
 }
 
@@ -58,7 +60,7 @@ async function fetchProfile(id: string): Promise<Profile> {
   return parseBlogHome((await res.text()).slice(0, 300000));
 }
 
-const keyOf = (id: string) => `bp:v2:${id}`;
+const keyOf = (id: string) => `bp:v3:${id}`;
 
 /** 기억해 둔 프로필, 없으면 네이버에서 받아 기억 (약 0.8초) */
 export async function getProfile(env: Env, id: string): Promise<Profile | null> {
@@ -97,7 +99,7 @@ export async function attachBlogProfiles(env: Env, results: SearchResult[], bg?:
         p = await env.CACHE!.get<Profile>(keyOf(id), "json");
       } catch {}
       if (!p || (!p.avatar && !p.name)) return;
-      for (const r of rs) r.blog = { ...r.blog, name: r.blog?.name ?? p.name, avatar: p.avatar ?? r.blog?.avatar };
+      for (const r of rs) r.blog = { ...r.blog, name: r.blog?.name ?? p.name, author: r.blog?.author ?? p.author, avatar: p.avatar ?? r.blog?.avatar };
     }),
     300,
     bg,

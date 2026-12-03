@@ -453,6 +453,13 @@ function HeroBlock(props: { official?: SearchResult; wiki?: SearchResult; q: str
   );
 }
 
+/** 처음 보는 네이버 블로그: 화면이 뜬 뒤 블로그 이름·주인 이름을 채움 (화면을 기다리게 하지 않음) */
+function BlogNameScript() {
+  return (
+    <script>{raw(`(function(){var seen={};document.querySelectorAll('.item-head[data-bp]').forEach(function(h){var id=h.dataset.bp;(seen[id]=seen[id]||fetch('/bp/'+id+'?j=1').then(function(r){return r.json()}).catch(function(){return {}})).then(function(p){if(!p)return;var s=h.querySelector('.site'),a=h.querySelector('.addr');if(p.name&&s&&/^(네이버 블로그|blog\\.naver\\.com|m\\.blog\\.naver\\.com)$/.test(s.textContent))s.textContent=p.name;if(p.author&&a&&a.textContent.indexOf(p.author)<0)a.textContent=a.textContent+' · '+p.author})})})();`)}</script>
+  );
+}
+
 export function ResultsPage(props: {
   data: SearchResponse;
   active: Section | "all";
@@ -512,7 +519,7 @@ export function ResultsPage(props: {
             <h2>{SECTION_LABELS[s]}</h2>
             {list(s).map((r) => (
               <article class="item">
-                <a class="item-head" href={r.url} rel="noopener noreferrer" tabindex={-1}>
+                <a class="item-head" href={r.url} rel="noopener noreferrer" tabindex={-1} data-bp={naverBlogId(r.url) && !(r.blog?.name && r.blog?.author) ? naverBlogId(r.url)! : undefined}>
                   <span class="fav">
                     <b aria-hidden="true">{(r.blog?.name ?? r.siteName ?? r.hostname.replace(/^www\./, "")).slice(0, 1).toUpperCase()}</b>
                     {r.blog?.avatar ? (
@@ -525,9 +532,9 @@ export function ResultsPage(props: {
                   </span>
                   <span class="who">
                     <span class="site">{r.blog?.name ?? r.siteName ?? r.hostname}</span>
-                    {r.blog ? (
+                    {r.blog || naverBlogId(r.url) ? (
                       <span class="crumb">
-                        <span class="addr">{[r.siteName ?? r.hostname, r.blog.author].filter(Boolean).join(" · ")}</span>
+                        <span class="addr">{[r.siteName ?? r.hostname, r.blog?.author].filter(Boolean).join(" · ")}</span>
                         {r.age ? <span class="age">· {relativeAge(r.age)}</span> : null}
                       </span>
                     ) : isWellKnown(r.hostname) ? (
@@ -594,6 +601,7 @@ export function ResultsPage(props: {
             ))}
           </section>
         ) : null}
+        <BlogNameScript />
         <Pager q={data.query} section={active} page={data.page} more={data.more} />
         {props.side?.popular.length ? (
           <section class="more-q">
