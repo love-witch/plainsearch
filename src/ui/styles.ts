@@ -265,12 +265,27 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .mu-svc i{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-style:normal;font-size:9px;font-weight:600}
 .mu-cards{display:flex;gap:8px;margin:10px 0 6px;overflow-x:auto;scrollbar-width:none}
 .mu-cards::-webkit-scrollbar{display:none}
-.mu-card{flex:none;width:170px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--line) 40%,transparent);color:var(--fg)}
+.mu-card{flex:1 1 0;min-width:120px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--line) 40%,transparent);color:var(--fg)}
 .mu-card-row{display:flex;align-items:center;gap:10px;min-width:0}
-.mu-card-row img,.mu-avatar{flex:none;width:44px;height:44px;border-radius:10px;object-fit:cover}
+.mu-card-row img,.mu-avatar{flex:none;width:40px;height:40px;border-radius:10px;object-fit:cover}
 .mu-card-row img.mu-artist-pic{border-radius:50%}
 .mu-avatar{display:grid;place-items:center;background:var(--line);color:var(--muted);font-size:16px;border-radius:50%}
 .mu-card-row span:last-child{min-width:0;display:flex;flex-direction:column}
 .mu-card-row b{font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mu-card-row em{font-style:normal;font-size:12.5px;color:var(--muted)}
+.mu-card-row em{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 가수 카드 */
+.ar-head{display:flex;align-items:center;gap:14px;margin:4px 0 10px}
+.ar-photo{flex:none;width:76px;height:76px;border-radius:50%;object-fit:cover;background:var(--line)}
+.ar-none{display:grid;place-items:center;font-size:26px;color:var(--muted)}
+.ar-text{min-width:0}
+.ar-intro{margin:4px 0 0;font-size:14px;color:var(--fg);opacity:.8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ar-facts{margin:0 0 6px}
+.ar-sub{font-size:15px;font-weight:500;margin:16px 0 2px}
+.ar-rank{flex:none;width:16px;text-align:center;font-size:14px;color:var(--muted)}
+.ar-albums{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:6px 0 2px}
+.ar-albums::-webkit-scrollbar{display:none}
+.ar-albums a{flex:none;width:112px;color:var(--fg)}
+.ar-albums img,.ar-noart{display:block;width:112px;height:112px;border-radius:10px;object-fit:cover;background:var(--line)}
+.ar-albums b{display:block;margin-top:6px;font-size:13.5px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-albums em{font-style:normal;font-size:12.5px;color:var(--muted)}
 `;

@@ -151,3 +151,12 @@ export async function popularQueries(env: Env): Promise<string[]> {
   } catch {}
   return list;
 }
+
+/** 바깥 서비스 점검 결과 저장 (diag.ts) */
+export async function saveDiag(env: Env, rows: { source: string; ok: boolean; detail: string }[]): Promise<void> {
+  await withDb(env, async (sql) => {
+    for (const r of rows)
+      await sql`insert into plainsearch.diag (source, ok, detail, updated_at) values (${r.source}, ${r.ok}, ${r.detail}, now())
+                on conflict (source) do update set ok = excluded.ok, detail = excluded.detail, updated_at = now()`;
+  });
+}

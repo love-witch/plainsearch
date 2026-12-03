@@ -6,6 +6,7 @@ import type { Weather } from "../weather";
 import { BUSINESS } from "../legal";
 import { formatDistance, type Place } from "../places";
 import { artistLink, lyricsLink, musicLinks, songLink, type Song } from "../music";
+import type { Artist } from "../artist";
 import { breadcrumb, cleanTitle, decodeEntities, isWellKnown, relativeAge, splitHighlight } from "../format";
 
 /** 통합 계정 창구 (약관·개인정보처리방침·탈퇴) */
@@ -238,7 +239,7 @@ function MusicBlock(props: { songs: Song[]; mobile?: boolean }) {
         ) : null}
         <a class="mu-card" href={lyricsLink(top, mob)} rel="noopener noreferrer">
           <div class="mu-label">가사</div>
-          <div class="mu-card-row"><span class="mu-avatar">가</span><span><b>가사 보기</b><em>곡 페이지에서 보기</em></span></div>
+          <div class="mu-card-row"><span class="mu-avatar">가</span><span><b>가사 보기</b><em>곡 페이지</em></span></div>
         </a>
       </div>
       {rest.map((s) => (
@@ -263,8 +264,97 @@ function MusicBlock(props: { songs: Song[]; mobile?: boolean }) {
           ) : null}
         </article>
       ))}
-      <script>{raw(`(function(){var a=null,cur=null;document.querySelectorAll('.sg-play').forEach(function(b){b.addEventListener('click',function(){if(cur===b){a.pause();b.classList.remove('on');cur=null;return}if(a){a.pause();cur&&cur.classList.remove('on')}a=new Audio(b.dataset.src);a.play().catch(function(){});b.classList.add('on');cur=b;a.onended=function(){b.classList.remove('on');cur=null}})});
+      <PlayerScript />
+    </section>
+  );
+}
+
+/** 미리 듣기 버튼 (한 곡씩) + 미리 듣기 바 바탕을 앨범 색으로 */
+function PlayerScript() {
+  return (
+    <script>{raw(`(function(){var a=null,cur=null;document.querySelectorAll('.sg-play').forEach(function(b){b.addEventListener('click',function(){if(cur===b){a.pause();b.classList.remove('on');cur=null;return}if(a){a.pause();cur&&cur.classList.remove('on')}a=new Audio(b.dataset.src);a.play().catch(function(){});b.classList.add('on');cur=b;a.onended=function(){b.classList.remove('on');cur=null}})});
 var p=document.querySelector('.mu-player'),im=p&&p.querySelector('.mu-p-art');if(im){var f=function(){try{var c=document.createElement('canvas');c.width=c.height=8;var x=c.getContext('2d');x.drawImage(im,0,0,8,8);var d=x.getImageData(0,0,8,8).data,r=0,g=0,bl=0,n=0;for(var i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];bl+=d[i+2];n++}r=r/n*.55|0;g=g/n*.55|0;bl=bl/n*.55|0;p.style.background='rgb('+r+','+g+','+bl+')'}catch(e){}};im.complete?f():im.addEventListener('load',f)}})();`)}</script>
+  );
+}
+
+/** 가수 카드 (네이버처럼): 사진·소개·정보, 대표곡(미리 듣기), 발매 앨범, 들을 수 있는 곳 */
+function ArtistBlock(props: { artist: Artist; mobile?: boolean }) {
+  const a = props.artist;
+  const mob = !!props.mobile;
+  const q = encodeURIComponent(a.name);
+  const where = [
+    { label: "바이브", href: `https://vibe.naver.com/search?query=${q}` },
+    ...(mob ? [] : [{ label: "멜론", href: `https://www.melon.com/search/artist/index.htm?q=${q}` }]),
+    { label: "스포티파이", href: `https://open.spotify.com/search/${q}` },
+    { label: "애플뮤직", href: `https://music.apple.com/kr/search?term=${q}` },
+    { label: "유튜브", href: `https://${mob ? "m" : "www"}.youtube.com/results?search_query=${q}` },
+  ];
+  return (
+    <section class="sec music artist">
+      <h2>가수</h2>
+      <div class="ar-head">
+        {a.photo ? <img class="ar-photo" src={a.photo} alt="" referrerpolicy="no-referrer" onerror="this.remove()" /> : <span class="ar-photo ar-none">{a.name.slice(0, 1)}</span>}
+        <div class="ar-text">
+          <div class="mu-title">{a.name}</div>
+          {a.intro ? <p class="ar-intro">{a.intro}</p> : null}
+        </div>
+      </div>
+      {a.facts.length ? (
+        <dl class="facts ar-facts">
+          {a.facts.map(([k, v]) => (
+            <div>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      <div class="mu-where">
+        <div class="mu-svc">
+          <span class="mu-where-label">듣기</span>
+          {where.map((l) => (
+            <a href={l.href} rel="noopener noreferrer">
+              <i style={`background:${SERVICE_COLOR[l.label] ?? "#888"}`}>{l.label.slice(0, 1)}</i>
+              {l.label}
+            </a>
+          ))}
+        </div>
+      </div>
+      {a.top.length ? (
+        <>
+          <h3 class="ar-sub">대표곡</h3>
+          {a.top.map((s, i) => (
+            <article class="song">
+              <span class="ar-rank">{i + 1}</span>
+              {s.art ? <img class="sg-art" src={s.art} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /> : <span class="sg-art" />}
+              <div class="sg-text">
+                <a class="sg-title" href={songLink(s, mob)} rel="noopener noreferrer">{s.title}</a>
+                <div class="sg-sub">{s.album}</div>
+              </div>
+              {s.preview ? (
+                <button type="button" class="sg-play" data-src={s.preview} aria-label={`${s.title} 30초 미리 듣기`}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                </button>
+              ) : null}
+            </article>
+          ))}
+        </>
+      ) : null}
+      {a.albums.length ? (
+        <>
+          <h3 class="ar-sub">발매 앨범</h3>
+          <div class="ar-albums">
+            {a.albums.map((al) => (
+              <a href={al.url ?? `https://vibe.naver.com/search?query=${encodeURIComponent(`${al.title} ${a.name}`)}`} rel="noopener noreferrer">
+                {al.art ? <img src={al.art} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" /> : <span class="ar-noart" />}
+                <b>{al.title}</b>
+                {al.year ? <em>{al.year}</em> : null}
+              </a>
+            ))}
+          </div>
+        </>
+      ) : null}
+      <PlayerScript />
     </section>
   );
 }
@@ -306,6 +396,7 @@ export function ResultsPage(props: {
   side?: { popular: string[]; weather: Weather | null };
   places?: Place[];
   songs?: Song[];
+  artist?: Artist | null;
   mobile?: boolean;
   loggedIn?: boolean;
   error?: string;
@@ -336,6 +427,7 @@ export function ResultsPage(props: {
         <p class="meta">
           결과 {total}개 · <a href={`/search?q=${q}&debug=1`}>광고 등 {data.hidden}개 걸러 냄 ›</a>
         </p>
+        {props.artist ? <ArtistBlock artist={props.artist} mobile={props.mobile} /> : null}
         {props.songs?.length ? <MusicBlock songs={props.songs} mobile={props.mobile} /> : null}
         {props.places?.length ? <PlaceBlock places={props.places} q={data.query} /> : null}
         {props.error ? <p class="empty">{props.error}</p> : null}

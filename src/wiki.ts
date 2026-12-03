@@ -15,6 +15,7 @@ const FACT_LABELS = [
   "장르", "작가", "글", "그림", "원작", "감독", "각본", "출연", "주연", "연출", "극본", "제작",
   "출판사", "연재처", "연재 기간", "방송사", "방송 기간", "공개일", "개봉일", "국가", "회차", "플랫폼",
   "소속사", "데뷔", "출생", "국적", "직업", "본사", "설립", "분류", "위치", "개장",
+  "활동 기간", "레이블", "멤버", "구성원", "데뷔곡", "팬덤",
 ];
 
 const UA = "Mozilla/5.0 (compatible; PlainSearchBot/1.0; +https://plainsearch.co.kr)";
@@ -30,16 +31,16 @@ export function isWiki(r: SearchResult): "namu" | "wikipedia" | null {
 }
 
 /** 표에서 '장르 | 궁중 로맨스' 같은 두 칸짜리 줄 뽑기 */
-export function parseFacts(html: string): [string, string][] {
+export function parseFacts(html: string, max = 3, only?: string[]): [string, string][] {
   const out: [string, string][] = [];
   for (const row of html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)) {
     const cells = [...row[1].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((c) => text(c[1]));
     if (cells.length !== 2) continue;
     const [k, v] = cells;
-    if (!FACT_LABELS.includes(k) || !v || v.length > 60) continue;
+    if (!(only ?? FACT_LABELS).includes(k) || !v || v.length > 60) continue;
     if (out.some(([kk]) => kk === k)) continue;
     out.push([k, v]);
-    if (out.length >= 3) break;
+    if (out.length >= max) break;
   }
   return out;
 }

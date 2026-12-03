@@ -3,8 +3,10 @@ import { secureHeaders } from "hono/secure-headers";
 import { runSearchFor } from "./search";
 import { koreanizeNames, learnNames } from "./sitenames";
 import { attachWikiCards } from "./wiki";
+import { probeSources } from "./diag";
 import { searchPlaces, type Place } from "./places";
 import { pickSongs, searchMusic, songsFromWeb, type Song } from "./music";
+import { searchArtist, type Artist } from "./artist";
 import { logSearch, popularQueries, pruneLogs, purgeWithdrawn } from "./db";
 import { getWeather } from "./weather";
 import { AboutPage, ContactPage, DocPage, HomePage, LeavePage, MessagePage, ResultsPage } from "./ui/pages";
@@ -103,6 +105,18 @@ app.get("/search", async (c) => {
           return Promise.race([full, new Promise<Place[]>((r) => setTimeout(() => r([]), 800))]);
         })()
       : Promise.resolve([]);
+  // 가수 이름 검색이면 가수 카드 (1초까지만, 늦으면 뒤에서 받아 다음부터)
+  const artistP: Promise<Artist | null> =
+    pageNo === 1 && (active === "all" || active === "music")
+      ? (() => {
+          const full = searchArtist(c.env, q.trim()).catch((e) => {
+            console.error("artist", e);
+            return null;
+          });
+          c.executionCtx.waitUntil(full);
+          return Promise.race([full, new Promise<null>((r) => setTimeout(() => r(null), 1000))]);
+        })()
+      : Promise.resolve(null);
   // 음악(곡·가수)도 따로 찾아 맨 위에 (0.8초까지만)
   const musicP: Promise<Song[]> =
     pageNo === 1 && (active === "all" || active === "music")
@@ -132,10 +146,11 @@ app.get("/search", async (c) => {
     );
     // 사이트 이름을 한글로 (모르는 사이트는 뒤에서 배워 두고 다음 검색부터)
     const all = Object.values(data.sections).flatMap((l) => l ?? []);
-    const [side, me, unknownHosts, , places, songs] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all), attachWikiCards(c.env, all, bg), placesP, musicP]);
+    const [side, me, unknownHosts, , places, songs, artist] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all), attachWikiCards(c.env, all, bg), placesP, musicP, artistP]);
     if (unknownHosts.length) c.executionCtx.waitUntil(learnNames(c.env, unknownHosts));
+    c.executionCtx.waitUntil(probeSources(c.env).catch(() => {}));
     c.header("Cache-Control", "private, max-age=60");
-    return c.html(page(<ResultsPage data={data} active={active} side={side} places={places} songs={pickSongs(data.query, songs, songsFromWeb(all))} mobile={/Mobi|Android|iPhone|iPad/i.test(c.req.header("user-agent") ?? "")} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));
+    return c.html(page(<ResultsPage data={data} active={active} side={side} places={places} artist={artist} songs={artist ? [] : pickSongs(data.query, songs, songsFromWeb(all))} mobile={/Mobi|Android|iPhone|iPad/i.test(c.req.header("user-agent") ?? "")} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));
   } catch (e) {
     console.error(e);
     const empty = { query: q, sections: {}, hidden: 0, hiddenItems: [], rawCount: 0, cached: false, page: 1, more: false };
