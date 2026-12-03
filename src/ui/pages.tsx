@@ -429,7 +429,12 @@ export function pickHero(data: SearchResponse): { official?: SearchResult; wiki?
     return (site.length > 0 && site.includes(qn)) || r.hostname.replace(/[.-]/g, "").includes(qn) || head === qn;
   });
   const wiki = all.find((r) => r.wiki && /wikipedia\.org$|namu\.wiki$/.test(r.hostname) && r.title.replace(/\s+/g, "").toLowerCase().startsWith(qn));
-  return official || wiki ? { official, wiki } : {};
+  // 공식 사이트는 '누가 봐도 그 기업'일 때만: 위키백과에 기업 정보(설립·본사·업종 등)가 있는 이름이어야 하고,
+  // 쇼핑몰 임대·무료 홈페이지 주소(cafe24·wix·imweb 등)는 아님. 같은 이름의 작은 회사가 많아서 그 밖에는 고르지 않는다.
+  const company = !!wiki?.wiki?.facts.some(([k]) => /설립|창립|본사|업종|대표자|창업자|매출|자회사|모회사/.test(k));
+  const hosted = /(^|\.)(cafe24|wixsite|wix|imweb|sixshop|godo|blogspot|github|netlify|vercel|pages|notion|tistory|modoo|weebly|squarespace)\./i.test(official?.hostname ?? "") || /demo/i.test(official?.hostname ?? "");
+  const off = company && !hosted ? official : undefined;
+  return off || wiki ? { official: off, wiki } : {};
 }
 
 function HeroBlock(props: { official?: SearchResult; wiki?: SearchResult; q: string }) {
