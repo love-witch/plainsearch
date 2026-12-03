@@ -1,3 +1,4 @@
+import { ITUNES_PROXY } from "./music";
 /**
  * 가수 검색 카드 (네이버처럼): 사진·소개·데뷔·소속사·멤버 + 대표곡 TOP5(미리 듣기) + 발매 앨범
  *  - 가수인지·소개·정보: 위키백과
@@ -81,7 +82,7 @@ async function deezer(query: string) {
 interface ItItem { trackName?: string; collectionName?: string; artistName?: string; artworkUrl100?: string; previewUrl?: string; releaseDate?: string; collectionViewUrl?: string; trackViewUrl?: string }
 
 async function itunes(query: string) {
-  const base = `https://itunes.apple.com/search?country=KR&lang=ko_kr&attribute=artistTerm&term=${encodeURIComponent(query)}`;
+  const base = `${ITUNES_PROXY}?country=KR&lang=ko_kr&attribute=artistTerm&term=${encodeURIComponent(query)}`;
   const [songs, albums] = await Promise.all([
     get<{ results?: ItItem[] }>(`${base}&entity=song&limit=15`),
     get<{ results?: ItItem[] }>(`${base}&entity=album&limit=25`),
@@ -107,7 +108,7 @@ async function itunes(query: string) {
 export async function searchArtist(env: Env, query: string): Promise<Artist | null> {
   const q = query.trim();
   if (!q || q.length > 30 || q.split(/\s+/).length > 3) return null;
-  const key = `artist:v1:${q.toLowerCase()}`;
+  const key = `artist:v2:${q.toLowerCase()}`;
   try {
     const hit = env.CACHE ? await env.CACHE.get<Artist | { none: true }>(key, "json") : null;
     if (hit) return "none" in hit ? null : hit;

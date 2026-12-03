@@ -57,9 +57,13 @@ export function isMusicQuery(query: string, songs: Song[]): boolean {
   return songs.slice(0, 3).some((s) => overlap(query, `${s.title} ${s.artist}`) >= 0.75);
 }
 
+/** 애플(iTunes) 검색 중계 — Supabase 엣지 함수 plainsearch-itunes */
+export const ITUNES_PROXY = "https://xhqhzbbdnntakpjyorlx.supabase.co/functions/v1/plainsearch-itunes";
+
 async function fromITunes(query: string): Promise<Song[]> {
   const params = new URLSearchParams({ term: query, country: "KR", media: "music", entity: "song", limit: "12", lang: "ko_kr" });
-  const res = await fetch(`https://itunes.apple.com/search?${params}`, { signal: AbortSignal.timeout(2500) });
+  // 애플은 클라우드플레어 IP 를 막아서(429) Supabase 의 중계(plainsearch-itunes)를 거쳐 묻는다
+  const res = await fetch(`${ITUNES_PROXY}?${params}`, { signal: AbortSignal.timeout(2500) });
   if (!res.ok) throw new Error(`iTunes ${res.status}`);
   const items = ((await res.json()) as { results?: ITunesItem[] }).results ?? [];
   return items
@@ -127,7 +131,7 @@ async function fromDeezer(query: string): Promise<Song[]> {
 
 /** 두 곳(iTunes·Deezer)을 함께 물어 같은 곡은 합침 (한쪽이 막혀도 다른 쪽으로) */
 export async function searchMusic(env: Env, query: string): Promise<Song[]> {
-  const key = `music:v4:${query.toLowerCase()}`; // v4: iTunes + Deezer
+  const key = `music:v5:${query.toLowerCase()}`; // v4: iTunes + Deezer
   try {
     const hit = env.CACHE ? await env.CACHE.get<Song[]>(key, "json") : null;
     if (hit) return hit;
