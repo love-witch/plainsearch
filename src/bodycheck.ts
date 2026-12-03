@@ -4,7 +4,7 @@ import type { Env, HiddenItem, SearchResult } from "./types";
 /**
  * 블로그·커뮤니티 글은 요약만으로는 광고 여부를 알 수 없다.
  * ("소정의 원고료…" 같은 문구는 보통 본문 맨 아래에 있음)
- * 그래서 개인경험 섹션 결과는 본문을 직접 열어 확인한다. 판정은 URL별로 7일 캐시.
+ * 그래서 개인경험 섹션 결과는 본문을 직접 열어 확인한다. 판정은 URL별로 6개월 캐시.
  */
 
 /** 체험단·리뷰 플랫폼 (본문에 이 주소의 배너·링크가 있으면 광고 글) */
@@ -127,7 +127,7 @@ export async function checkBodies(
         v = await fetchVerdict(r.url);
         if (v && env.CACHE) {
           try {
-            await env.CACHE.put(key, JSON.stringify(v), { expirationTtl: 7 * 24 * 3600 });
+            await env.CACHE.put(key, JSON.stringify(v), { expirationTtl: 180 * 24 * 3600 } /* 광고 판정 6개월 */);
           } catch {}
         }
       }

@@ -204,4 +204,5 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .toc{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
 .toc::-webkit-scrollbar{display:none}
 .toc a{flex:none;height:34px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-size:14.5px;color:var(--fg);white-space:nowrap}
+.snip{display:block;color:inherit}
 `;

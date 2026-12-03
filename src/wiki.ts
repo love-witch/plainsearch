@@ -1,6 +1,6 @@
 /**
  * 나무위키·위키백과 결과를 네이버처럼: 요약 + 핵심 정보(장르·작가 …) + 목차 바로가기 + 대표 그림
- * 문서를 한 번 열어 정리해 두고 KV 에 7일 기억 (처음 한 번만 조금 느림)
+ * 문서를 한 번 열어 정리해 두고 KV 에 3개월 기억 (처음 한 번만 조금 느림)
  */
 import type { Env, SearchResult } from "./types";
 
@@ -116,7 +116,7 @@ export async function attachWikiCards(env: Env, results: SearchResult[]): Promis
         }
         if (env.CACHE) {
           try {
-            await env.CACHE.put(key, JSON.stringify(card ?? { facts: [], sections: [] }), { expirationTtl: 7 * 86400 });
+            await env.CACHE.put(key, JSON.stringify(card ?? { facts: [], sections: [] }), { expirationTtl: 90 * 86400 } /* 3개월 */);
           } catch {}
         }
       }

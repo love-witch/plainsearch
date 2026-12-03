@@ -239,7 +239,9 @@ export function ResultsPage(props: {
                 </a>
                 <div class="item-body">
                   <div class="item-text">
-                    <p><Hl text={decodeEntities(r.description)} q={data.query} /></p>
+                    <a class="snip" href={r.url} rel="noopener noreferrer" tabindex={-1}>
+                      <p><Hl text={decodeEntities(r.description)} q={data.query} /></p>
+                    </a>
                     {r.wiki?.facts.length ? (
                       <dl class="facts">
                         {r.wiki.facts.map(([k, v]) => (
