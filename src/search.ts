@@ -122,7 +122,7 @@ export async function runSearchFor(
   // 개인경험 탭에서 모자라면 '후기'·'블로그'를 붙인 검색에서 개인경험 글을 더 모은다 (검색어 표시는 그대로)
   if (section === "experience" && collected.length < need) {
     const extra = await Promise.allSettled(
-      [`${query} 후기`, `${query} 블로그`].flatMap((q2) => [1, 2].map((p) => runSearch(env, q2, p, bg))),
+      [runSearch(env, `${query} 후기`, 1, bg)], // Brave 요청 1번만 더 (사용량 아끼기)
     );
     for (const g of extra) {
       if (g.status !== "fulfilled") continue;
