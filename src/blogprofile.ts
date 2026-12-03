@@ -88,15 +88,15 @@ export async function attachBlogProfiles(env: Env, results: SearchResult[], bg?:
   if (!env.CACHE) return;
   const byId = new Map<string, SearchResult[]>();
   for (const r of results) {
-    const id = naverBlogId(r.url);
-    if (id) byId.set(id, [...(byId.get(id) ?? []), r]);
+    const k = blogKey(r.url);
+    if (k) byId.set(k, [...(byId.get(k) ?? []), r]);
   }
   if (!byId.size) return;
   await withinBudget(
     [...byId].slice(0, 15).map(async ([id, rs]) => {
       let p: Profile | null = null;
       try {
-        p = await env.CACHE!.get<Profile>(keyOf(id), "json");
+        p = await env.CACHE!.get<Profile>(id.startsWith("t:") ? `tp:v1:${id.slice(2)}` : keyOf(id.slice(2)), "json");
       } catch {}
       if (!p || (!p.avatar && !p.name)) return;
       for (const r of rs) r.blog = { ...r.blog, name: r.blog?.name ?? p.name, author: r.blog?.author ?? p.author, avatar: p.avatar ?? r.blog?.avatar };
@@ -104,4 +104,66 @@ export async function attachBlogProfiles(env: Env, results: SearchResult[], bg?:
     300,
     bg,
   );
+}
+
+/** 티스토리 글 주소에서 블로그 아이디 (아이디.tistory.com) */
+export function tistoryId(url: string): string | null {
+  try {
+    const m = new URL(url).hostname.match(/^([a-z0-9-]{2,40})\.tistory\.com$/i);
+    return m && m[1] !== "www" ? m[1].toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 블로그 이름·주인 이름 키 ('n:아이디' 네이버, 't:아이디' 티스토리) */
+export function blogKey(url: string): string | null {
+  const n = naverBlogId(url);
+  if (n) return `n:${n}`;
+  const t = tistoryId(url);
+  return t ? `t:${t}` : null;
+}
+
+/** 티스토리 RSS 에서 블로그 이름·주인 (/rss: 채널 제목 = 블로그 이름, 글의 author = 주인) */
+export function parseTistoryRss(xml: string): Profile {
+  const text = (v?: string) => (v ? decodeEntities(v.replace(/^<!\[CDATA\[|\]\]>$/g, "")).trim() : undefined);
+  const head = xml.split(/<item\b/i)[0];
+  const name = text(head.match(/<title>([\s\S]*?)<\/title>/i)?.[1]);
+  const raw = text(xml.match(/<author>([\s\S]*?)<\/author>/i)?.[1]) ?? text(head.match(/<managingEditor>([\s\S]*?)<\/managingEditor>/i)?.[1]);
+  // "이메일 (이름)" 모양이면 이름만
+  const author = raw?.replace(/^.*\((.+)\)$/, "$1").trim();
+  return {
+    name: name && name.length <= 40 ? name : undefined,
+    author: author && author.length <= 30 && !/@/.test(author) && author !== name ? author : undefined,
+  };
+}
+
+async function fetchTistory(id: string): Promise<Profile> {
+  const res = await fetch(`https://${id}.tistory.com/rss`, { headers: UA, signal: AbortSignal.timeout(1500) });
+  if (!res.ok) return {};
+  return parseTistoryRss((await res.text()).slice(0, 30000));
+}
+
+/** 블로그 이름·주인 (네이버·티스토리), 기억해 둔 것 없으면 받아 와서 기억 */
+export async function getBlogInfo(env: Env, key: string): Promise<Profile | null> {
+  if (key.startsWith("n:")) return getProfile(env, key.slice(2));
+  if (!key.startsWith("t:")) return null;
+  const id = key.slice(2);
+  const ck = `tp:v1:${id}`;
+  try {
+    const hit = env.CACHE ? await env.CACHE.get<Profile>(ck, "json") : null;
+    if (hit) return hit;
+  } catch {}
+  let p: Profile;
+  try {
+    p = await fetchTistory(id);
+  } catch {
+    return null;
+  }
+  if (env.CACHE) {
+    try {
+      await env.CACHE.put(ck, JSON.stringify(p), { expirationTtl: p.name ? 30 * 86400 : 86400 });
+    } catch {}
+  }
+  return p;
 }

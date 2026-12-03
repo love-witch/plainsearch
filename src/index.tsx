@@ -3,7 +3,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { runSearch, runSearchFor } from "./search";
 import { koreanizeNames, learnNames } from "./sitenames";
 import { attachWikiCards } from "./wiki";
-import { attachBlogProfiles, getProfile } from "./blogprofile";
+import { attachBlogProfiles, getBlogInfo, getProfile } from "./blogprofile";
 import { saveDiag } from "./db";
 import { enrichSongs } from "./songmeta";
 import { probeSources } from "./diag";
@@ -240,6 +240,15 @@ app.post("/api/cdiag", async (c) => {
 });
 
 /** 네이버 블로그 주인 프로필 사진 (검색 화면의 아이콘) — 사진 주소로 보내 줌 */
+/** 블로그 이름·주인 (네이버 n:아이디, 티스토리 t:아이디) — 화면이 뜬 뒤 채움 */
+app.get("/bi/:key", async (c) => {
+  const key = c.req.param("key");
+  if (!/^[nt]:[\w-]{2,40}$/.test(key)) return c.json({});
+  const p = await getBlogInfo(c.env, key);
+  c.header("Cache-Control", p ? "public, max-age=3600" : "no-store");
+  return c.json({ name: p?.name ?? null, author: p?.author ?? null });
+});
+
 app.get("/bp/:id", async (c) => {
   const id = c.req.param("id");
   const fallback = "https://icons.duckduckgo.com/ip3/blog.naver.com.ico";

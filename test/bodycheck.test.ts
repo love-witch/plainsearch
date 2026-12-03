@@ -58,3 +58,17 @@ describe("블로그 이름·작성자", () => {
     expect(judgeBody(body, 0.5).ad).toBe(true);
   });
 });
+
+import { blogKey, parseTistoryRss } from "../src/blogprofile";
+describe("티스토리 블로그 이름·주인", () => {
+  it("주소에서 키", () => {
+    expect(blogKey("https://slowdin.tistory.com/entry/abc")).toBe("t:slowdin");
+    expect(blogKey("https://blog.naver.com/hello_1/2234")).toBe("n:hello_1");
+    expect(blogKey("https://www.tistory.com/x")).toBeNull();
+    expect(blogKey("https://example.com/a")).toBeNull();
+  });
+  it("RSS 에서 이름·주인", () => {
+    const xml = `<rss><channel><title>콜드제로</title><item><title>글</title><author>ColdZero</author></item></channel></rss>`;
+    expect(parseTistoryRss(xml)).toEqual({ name: "콜드제로", author: "ColdZero" });
+  });
+});
