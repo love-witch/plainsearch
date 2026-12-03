@@ -228,8 +228,8 @@ export function ResultsPage(props: {
                       r.age ? <span class="crumb">{relativeAge(r.age)}</span> : null
                     ) : (
                       <span class="crumb">
-                        {breadcrumb(r.url)}
-                        {r.age ? <span class="age"> · {relativeAge(r.age)}</span> : null}
+                        <span class="addr">{breadcrumb(r.url)}</span>
+                        {r.age ? <span class="age">· {relativeAge(r.age)}</span> : null}
                       </span>
                     )}
                   </span>

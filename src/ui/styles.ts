@@ -208,4 +208,8 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .toc a+a::before{content:"·";margin:0 8px;color:var(--muted);opacity:.6}
 @media (hover:hover){.toc a:hover{color:var(--link);text-decoration:underline}}
 .snip{display:block;color:inherit}
+/* 주소는 뒤가 잘려도 되고, 날짜는 늘 보이게 */
+.who .crumb{display:flex;min-width:0}
+.who .crumb .addr{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who .crumb .age{flex:none;margin-left:4px;white-space:nowrap}
 `;
