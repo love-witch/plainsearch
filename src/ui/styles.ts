@@ -108,7 +108,7 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 @media (min-width:761px){section.sec+section.sec{margin-left:0;margin-right:0;padding:18px 0 6px;border-top-width:1px}}
 .sec h2{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:500;margin:0 0 4px;color:var(--fg);letter-spacing:.01em}
 .sec h2::before{content:"";width:3px;height:14px;border-radius:2px;background:var(--g-bar)}
-.item{padding:16px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.item{padding:13px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .item:last-child{border-bottom:0}
 /* 결과 머리: 동그란 사이트 아이콘 + 사이트 이름 / 주소 (네이버처럼) */
 
@@ -120,16 +120,16 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .who{display:flex;flex-direction:column;min-width:0;line-height:1.35}
 .who .site{font-size:14.5px;color:var(--fg);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who .crumb{font-size:12px;letter-spacing:-.2px;color:var(--muted);opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item-body{display:flex;gap:14px;align-items:flex-start;word-break:keep-all;overflow-wrap:anywhere}
+.item-body{display:flex;gap:10px;align-items:flex-start;word-break:keep-all;overflow-wrap:anywhere}
 .item h3{margin:0 0 6px;font-size:calc(var(--fs) + 2.5px);font-weight:400;line-height:1.42;letter-spacing:-.01em;color:var(--link)}
 .item a:visited h3{color:var(--visited)}
 .item a:hover h3{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .item p{margin:0;color:var(--fg);opacity:.8;line-height:1.53;font-size:var(--fs);letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .item{display:flex;flex-direction:column;align-items:stretch}
 .item-text{flex:1;min-width:0}
-.thumb{flex:none;width:112px;height:84px;margin-top:4px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--line)}
+.thumb{flex:none;width:148px;height:111px;margin-top:2px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--line)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-@media (max-width:640px){.thumb{width:86px;height:86px}}
+@media (max-width:640px){.thumb{width:108px;height:108px}}
 .strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 22px}
 .strip::-webkit-scrollbar{display:none}
 .strip a{flex:none;width:150px;height:100px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--line)}
