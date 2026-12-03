@@ -215,7 +215,7 @@ export function ResultsPage(props: {
           <p class="empty">
             {active === "all"
               ? data.page > 1 ? "이 페이지의 결과는 모두 걸러졌어요." : "보여 드릴 결과가 없어요."
-              : `‘${SECTION_LABELS[active]}’ 결과가 없어요.`}{" "}
+              : `‘${data.query}’에 대한 ${SECTION_LABELS[active]} 결과가 없어요.`}{" "}
             {active !== "all" ? <a href={`/search?q=${q}`}>전체 결과 보기</a> : null}
           </p>
         ) : null}
