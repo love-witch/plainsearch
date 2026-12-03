@@ -93,24 +93,28 @@ app.get("/search", async (c) => {
   // 장소(가게·관광지)는 지도 데이터에서 따로 찾아 맨 위에 (0.8초까지만 기다림)
   const placesP: Promise<Place[]> =
     pageNo === 1 && (active === "all" || active === "place")
-      ? Promise.race([
-          searchPlaces(c.env, q.trim(), c.req.raw.cf as { latitude?: string; longitude?: string } | undefined).catch((e) => {
+      ? (() => {
+          // 늦어도 끝까지 받아 기억해 두면 다음 검색부터 바로 나옴
+          const full = searchPlaces(c.env, q.trim(), c.req.raw.cf as { latitude?: string; longitude?: string } | undefined).catch((e) => {
             console.error("places", e);
             return [] as Place[];
-          }),
-          new Promise<Place[]>((r) => setTimeout(() => r([]), 800)),
-        ])
+          });
+          c.executionCtx.waitUntil(full);
+          return Promise.race([full, new Promise<Place[]>((r) => setTimeout(() => r([]), 800))]);
+        })()
       : Promise.resolve([]);
   // 음악(곡·가수)도 따로 찾아 맨 위에 (0.8초까지만)
   const musicP: Promise<Song[]> =
     pageNo === 1 && (active === "all" || active === "music")
-      ? Promise.race([
-          searchMusic(c.env, q.trim()).catch((e) => {
+      ? (() => {
+          // 늦어도 끝까지 받아 기억해 두면 다음 검색부터 바로 나옴
+          const full = searchMusic(c.env, q.trim()).catch((e) => {
             console.error("music", e);
             return [] as Song[];
-          }),
-          new Promise<Song[]>((r) => setTimeout(() => r([]), 800)),
-        ])
+          });
+          c.executionCtx.waitUntil(full);
+          return Promise.race([full, new Promise<Song[]>((r) => setTimeout(() => r([]), 800))]);
+        })()
       : Promise.resolve([]);
   try {
     const bg = (p: Promise<unknown>) => c.executionCtx.waitUntil(p);
