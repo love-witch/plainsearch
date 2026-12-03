@@ -15,6 +15,7 @@ const TARGETS: [string, string][] = [
   ["genie", "https://www.genie.co.kr/detail/songInfo?xgnm=93269771"],
   ["melon", "https://www.melon.com/song/detail.htm?songId=33638428"],
   ["naverblog", "https://m.blog.naver.com/naver_diary"],
+  ["naverrss", "https://rss.blog.naver.com/naver_diary.xml"],
   ["openmeteo", "https://api.open-meteo.com/v1/forecast?latitude=37.5&longitude=127&current=temperature_2m"],
 ];
 

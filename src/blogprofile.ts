@@ -36,13 +36,26 @@ export function parseRss(xml: string): Profile {
   };
 }
 
+const UA = { "User-Agent": "Mozilla/5.0 (compatible; PlainSearchBot/1.0; +https://plainsearch.co.kr)", "Accept-Language": "ko-KR,ko;q=0.9" };
+
+/** 블로그 첫 화면 HTML 에서 프로필 사진 (RSS 가 안 될 때) */
+export function parseBlogHome(html: string): Profile {
+  const avatar = html.match(/https:\/\/blogpfthumb-phinf\.pstatic\.net\/[^"'\s)<>\\]{4,250}/)?.[0];
+  const name = html.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']{1,40})["']/i)?.[1];
+  return { name: name ? decodeEntities(name).replace(/\s*:\s*네이버 블로그$/, "").trim() || undefined : undefined, avatar };
+}
+
 async function fetchProfile(id: string): Promise<Profile> {
-  const res = await fetch(`https://rss.blog.naver.com/${id}.xml`, {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; PlainSearchBot/1.0; +https://plainsearch.co.kr)" },
-    signal: AbortSignal.timeout(1500),
-  });
+  try {
+    const res = await fetch(`https://rss.blog.naver.com/${id}.xml`, { headers: UA, signal: AbortSignal.timeout(1500) });
+    if (res.ok) {
+      const p = parseRss((await res.text()).slice(0, 20000));
+      if (p.avatar) return p;
+    }
+  } catch {}
+  const res = await fetch(`https://m.blog.naver.com/${id}`, { headers: UA, signal: AbortSignal.timeout(1500) });
   if (!res.ok) return {};
-  return parseRss((await res.text()).slice(0, 20000));
+  return parseBlogHome((await res.text()).slice(0, 300000));
 }
 
 export async function attachBlogProfiles(env: Env, results: SearchResult[], bg?: Background): Promise<void> {
@@ -54,7 +67,7 @@ export async function attachBlogProfiles(env: Env, results: SearchResult[], bg?:
   if (!byId.size) return;
   await withinBudget(
     [...byId].slice(0, 12).map(async ([id, rs]) => {
-      const key = `bp:v1:${id}`;
+      const key = `bp:v2:${id}`;
       let p: Profile | null = null;
       try {
         p = env.CACHE ? await env.CACHE.get<Profile>(key, "json") : null;
@@ -67,7 +80,8 @@ export async function attachBlogProfiles(env: Env, results: SearchResult[], bg?:
         }
         if (env.CACHE) {
           try {
-            await env.CACHE.put(key, JSON.stringify(p), { expirationTtl: 30 * 86400 });
+            // 사진을 찾았으면 30일, 못 찾았으면 하루만 기억하고 다시 시도
+            await env.CACHE.put(key, JSON.stringify(p), { expirationTtl: p.avatar ? 30 * 86400 : 86400 });
           } catch {}
         }
       }
