@@ -114,7 +114,7 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .item .host img{width:16px;height:16px;border-radius:4px}
 .item h3{margin:0 0 6px;font-size:calc(var(--fs) + 2.5px);font-weight:400;line-height:1.42;letter-spacing:-.01em;color:var(--link)}
 .item a:hover h3{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
-.item p{margin:0;color:var(--fg);opacity:.72;line-height:1.65;font-size:calc(var(--fs) - .5px);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.item p{margin:0;color:var(--fg);opacity:.8;line-height:1.53;font-size:var(--fs);letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .item{display:flex;gap:14px;align-items:flex-start}
 .item-text{flex:1;min-width:0}
 .thumb{flex:none;width:112px;height:84px;margin-top:26px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--line)}
