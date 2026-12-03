@@ -240,13 +240,30 @@ export function ResultsPage(props: {
                 <div class="item-body">
                   <div class="item-text">
                     <p><Hl text={decodeEntities(r.description)} q={data.query} /></p>
+                    {r.wiki?.facts.length ? (
+                      <dl class="facts">
+                        {r.wiki.facts.map(([k, v]) => (
+                          <div>
+                            <dt>{k}</dt>
+                            <dd>{v}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : null}
                   </div>
-                  {r.thumbnail && !r.images?.length && decodeEntities(r.description).length >= 40 ? (
+                  {(r.wiki?.image || r.thumbnail) && !r.images?.length && (r.wiki || decodeEntities(r.description).length >= 40) ? (
                     <a class="thumb" href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
-                      <img src={r.thumbnail} alt="" loading="lazy" onerror="this.parentNode.remove()" />
+                      <img src={r.wiki?.image ?? r.thumbnail} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()" />
                     </a>
                   ) : null}
                 </div>
+                {r.wiki?.sections.length ? (
+                  <nav class="toc" aria-label="문서 목차">
+                    {r.wiki.sections.map((sec) => (
+                      <a href={`${r.url.split("#")[0]}#${sec.anchor}`} rel="noopener noreferrer">{sec.title}</a>
+                    ))}
+                  </nav>
+                ) : null}
                 {r.images?.length ? (
                   <a class="gallery" href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
                     {r.images.map((src) => (

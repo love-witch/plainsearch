@@ -2,6 +2,7 @@ import { Hono, type Context } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { runSearch } from "./search";
 import { koreanizeNames, learnNames } from "./sitenames";
+import { attachWikiCards } from "./wiki";
 import { logSearch, popularQueries, pruneLogs, purgeWithdrawn } from "./db";
 import { getWeather } from "./weather";
 import { AboutPage, ContactPage, DocPage, HomePage, LeavePage, MessagePage, ResultsPage } from "./ui/pages";
@@ -97,7 +98,7 @@ app.get("/search", async (c) => {
     );
     // 사이트 이름을 한글로 (모르는 사이트는 뒤에서 배워 두고 다음 검색부터)
     const all = Object.values(data.sections).flatMap((l) => l ?? []);
-    const [side, me, unknownHosts] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all)]);
+    const [side, me, unknownHosts] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all), attachWikiCards(c.env, all)]);
     if (unknownHosts.length) c.executionCtx.waitUntil(learnNames(c.env, unknownHosts));
     c.header("Cache-Control", "private, max-age=60");
     return c.html(page(<ResultsPage data={data} active={active} side={side} loggedIn={!!me} debug={c.req.query("debug") === "1"} />));

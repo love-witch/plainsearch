@@ -38,6 +38,8 @@ export interface RawResult {
   source: "web" | "news";
   /** 블로그 본문에서 뽑은 사진 (최대 4장) */
   images?: string[];
+  /** 나무위키·위키백과: 핵심 정보·목차·대표 그림 */
+  wiki?: import("./wiki").WikiCard;
 }
 
 export interface SearchResult extends RawResult {
