@@ -4,7 +4,7 @@ import { CSS } from "./styles";
 import { SECTIONS, SECTION_LABELS, type SearchResponse, type Section } from "../types";
 import type { Weather } from "../weather";
 import { BUSINESS } from "../legal";
-import { cleanTitle, decodeEntities, relativeAge, splitHighlight } from "../format";
+import { breadcrumb, cleanTitle, decodeEntities, relativeAge, splitHighlight } from "../format";
 
 /** 통합 계정 창구 (약관·개인정보처리방침·탈퇴) */
 const HUB = "https://plainhop.com";
@@ -217,27 +217,37 @@ export function ResultsPage(props: {
             <h2>{SECTION_LABELS[s]}</h2>
             {data.sections[s]!.map((r) => (
               <article class="item">
-                <div class="item-text">
-                  <a href={r.url} rel="noopener noreferrer">
-                    <div class="host">
-                      <img src={favicon(r.hostname)} alt="" loading="lazy" onerror="this.remove()" />
-                      <span>{r.siteName ?? r.hostname}</span>
-                      {r.age ? <span>· {relativeAge(r.age)}</span> : null}
-                    </div>
-                    <h3><Hl text={cleanTitle(r.title, r.siteName)} q={data.query} /></h3>
-                  </a>
-                  <p><Hl text={decodeEntities(r.description)} q={data.query} /></p>
-                  {r.images?.length ? (
-                    <a class="gallery" href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
-                      {r.images.map((src) => (
-                        <img src={src} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />
-                      ))}
+                <a class="item-head" href={r.url} rel="noopener noreferrer" tabindex={-1}>
+                  <span class="fav">
+                    <b aria-hidden="true">{(r.siteName ?? r.hostname.replace(/^www\./, "")).slice(0, 1).toUpperCase()}</b>
+                    <img src={favicon(r.hostname)} alt="" loading="lazy" onerror="this.remove()" />
+                  </span>
+                  <span class="who">
+                    <span class="site">{r.siteName ?? r.hostname}</span>
+                    <span class="crumb">
+                      {breadcrumb(r.url)}
+                      {r.age ? <span class="age"> · {relativeAge(r.age)}</span> : null}
+                    </span>
+                  </span>
+                </a>
+                <div class="item-body">
+                  <div class="item-text">
+                    <a href={r.url} rel="noopener noreferrer">
+                      <h3><Hl text={cleanTitle(r.title, r.siteName)} q={data.query} /></h3>
+                    </a>
+                    <p><Hl text={decodeEntities(r.description)} q={data.query} /></p>
+                  </div>
+                  {r.thumbnail && !r.images?.length ? (
+                    <a class="thumb" href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
+                      <img src={r.thumbnail} alt="" loading="lazy" onerror="this.parentNode.remove()" />
                     </a>
                   ) : null}
                 </div>
-                {r.thumbnail && !r.images?.length ? (
-                  <a class="thumb" href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
-                    <img src={r.thumbnail} alt="" loading="lazy" onerror="this.parentNode.remove()" />
+                {r.images?.length ? (
+                  <a class="gallery" href={r.url} rel="noopener noreferrer" tabindex={-1} aria-hidden="true">
+                    {r.images.map((src) => (
+                      <img src={src} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()" />
+                    ))}
                   </a>
                 ) : null}
               </article>

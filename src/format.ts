@@ -68,3 +68,24 @@ export function splitHighlight(text: string, query: string): [string, boolean][]
   if (last < text.length) out.push([text.slice(last), false]);
   return out;
 }
+
+/** 네이버처럼 주소를 "www.site.com › kr › pyeongtaek › 10-day" 로 */
+export function breadcrumb(url: string): string {
+  try {
+    const u = new URL(url);
+    const parts = u.pathname
+      .split("/")
+      .filter(Boolean)
+      .slice(0, 4)
+      .map((p) => {
+        try {
+          return decodeURIComponent(p);
+        } catch {
+          return p;
+        }
+      });
+    return [u.hostname, ...parts].join(" › ");
+  } catch {
+    return url;
+  }
+}
