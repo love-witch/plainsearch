@@ -13,7 +13,7 @@ crons = ["17 18 * * *"]
 [vars]
 # "true"면 Brave를 부르지 않고 가짜 결과로 화면만 확인
 MOCK_SEARCH = "false"
-CACHE_TTL_SECONDS = "3600"
+CACHE_TTL_SECONDS = "86400"
 
 # KV 캐시: 검색 결과·본문 광고 판정·날씨·인기 검색어 (플레인서치 전용 namespace)
 [[kv_namespaces]]

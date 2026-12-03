@@ -48,7 +48,7 @@ export async function runSearch(env: Env, rawQuery: string, page = 1, bg?: Backg
       ? { results: page === 1 ? mockResults(query) : [], more: false }
       : await braveSearch(query, env.BRAVE_API_KEY!, { offset: page - 1 });
     if (env.CACHE) {
-      const ttl = Math.max(60, Number(env.CACHE_TTL_SECONDS ?? 3600));
+      const ttl = Math.max(60, Number(env.CACHE_TTL_SECONDS ?? 86400));
       // 원본 결과를 저장해 두면 필터 규칙을 바꿔도 캐시를 그대로 쓸 수 있다
       await env.CACHE.put(cacheKey, JSON.stringify(got), { expirationTtl: ttl });
     }
@@ -72,7 +72,7 @@ export async function runSearch(env: Env, rawQuery: string, page = 1, bg?: Backg
 }
 
 const PER_PAGE = 10;
-const MAX_SCAN = 5; // 섹션 보기에서 Brave 를 최대 몇 쪽까지 훑을지
+const MAX_SCAN = 3; // 섹션 보기에서 Brave 를 최대 몇 쪽까지 훑을지
 
 /**
  * 섹션(웹사이트·뉴스 …)을 골랐을 때: Brave 여러 쪽에서 그 섹션 결과만 모아 10개씩 나눠 보여 줌.
