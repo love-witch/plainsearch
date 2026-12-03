@@ -69,3 +69,52 @@ export async function runSearch(env: Env, rawQuery: string, page = 1): Promise<S
   }
   return { query, sections, hidden, hiddenItems, rawCount: raw.length, cached, page, more: got.more && page < MAX_PAGE };
 }
+
+const PER_PAGE = 10;
+const MAX_SCAN = 5; // 섹션 보기에서 Brave 를 최대 몇 쪽까지 훑을지
+
+/**
+ * 섹션(웹사이트·뉴스 …)을 골랐을 때: Brave 여러 쪽에서 그 섹션 결과만 모아 10개씩 나눠 보여 줌.
+ * 그래서 '결과 없음'인데 2쪽에 결과가 있는 일이 없다.
+ */
+export async function runSearchFor(env: Env, rawQuery: string, section: Section | "all", page = 1): Promise<SearchResponse> {
+  if (section === "all") return runSearch(env, rawQuery, page);
+  page = Math.min(MAX_PAGE, Math.max(1, Math.floor(page) || 1));
+  const need = page * PER_PAGE + 1;
+  const seen = new Set<string>();
+  const collected: SearchResult[] = [];
+  const hiddenItems: SearchResponse["hiddenItems"] = [];
+  let hidden = 0, rawCount = 0, cached = true, more = true, bravePage = 1, query = normalizeQuery(rawQuery);
+  while (collected.length < need && more && bravePage <= MAX_SCAN) {
+    let r: SearchResponse;
+    try {
+      r = await runSearch(env, rawQuery, bravePage);
+    } catch (e) {
+      if (bravePage === 1) throw e;
+      break; // 뒤쪽 페이지에서 실패하면 모은 것까지만
+    }
+    query = r.query;
+    for (const it of r.sections[section] ?? []) {
+      if (seen.has(it.url)) continue;
+      seen.add(it.url);
+      collected.push(it);
+    }
+    hidden += r.hidden;
+    hiddenItems.push(...r.hiddenItems);
+    rawCount += r.rawCount;
+    cached &&= r.cached;
+    more = r.more;
+    bravePage++;
+  }
+  const list = collected.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  return {
+    query,
+    sections: list.length ? { [section]: list } : {},
+    hidden,
+    hiddenItems,
+    rawCount,
+    cached,
+    page,
+    more: collected.length > page * PER_PAGE && page < MAX_PAGE,
+  };
+}

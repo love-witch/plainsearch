@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { secureHeaders } from "hono/secure-headers";
-import { runSearch } from "./search";
+import { runSearchFor } from "./search";
 import { koreanizeNames, learnNames } from "./sitenames";
 import { attachWikiCards } from "./wiki";
 import { logSearch, popularQueries, pruneLogs, purgeWithdrawn } from "./db";
@@ -84,7 +84,7 @@ app.get("/search", async (c) => {
     getWeather(c.req.raw.cf as { latitude?: string; longitude?: string; city?: string } | undefined, c.env.CACHE),
   ]).then(([popular, weather]) => ({ popular, weather }));
   try {
-    const data = await runSearch(c.env, q, pageNo);
+    const data = await runSearchFor(c.env, q, active, pageNo);
     const total = Object.values(data.sections).reduce((n, l) => n + (l?.length ?? 0), 0);
     // 검색 기록은 첫 페이지만 (인기 검색어가 페이지 넘김으로 부풀지 않게)
     if (data.page === 1) c.executionCtx.waitUntil(
@@ -117,7 +117,9 @@ app.get("/api/search", async (c) => {
   const q = c.req.query("q")?.trim();
   if (!q) return c.json({ error: "q is required" }, 400);
   try {
-    return c.json(await runSearch(c.env, q, Number(c.req.query("p") ?? 1) || 1));
+    const s = c.req.query("s") as Section | undefined;
+    const sec = s && (SECTIONS as readonly string[]).includes(s) ? s : "all";
+    return c.json(await runSearchFor(c.env, q, sec, Number(c.req.query("p") ?? 1) || 1));
   } catch (e) {
     console.error(e);
     return c.json({ error: "upstream_error" }, 502);

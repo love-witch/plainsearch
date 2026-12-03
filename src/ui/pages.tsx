@@ -211,7 +211,14 @@ export function ResultsPage(props: {
           결과 {total}개 · <a href={`/search?q=${q}&debug=1`}>광고 등 {data.hidden}개 걸러 냄 ›</a>
         </p>
         {props.error ? <p class="empty">{props.error}</p> : null}
-        {!props.error && shown.length === 0 ? <p class="empty">보여 드릴 결과가 없어요.</p> : null}
+        {!props.error && shown.length === 0 ? (
+          <p class="empty">
+            {active === "all"
+              ? data.page > 1 ? "이 페이지의 결과는 모두 걸러졌어요." : "보여 드릴 결과가 없어요."
+              : `‘${SECTION_LABELS[active]}’ 결과가 없어요.`}{" "}
+            {active !== "all" ? <a href={`/search?q=${q}`}>전체 결과 보기</a> : null}
+          </p>
+        ) : null}
         {shown.map((s) => (
           <section class="sec">
             <h2>{SECTION_LABELS[s]}</h2>
