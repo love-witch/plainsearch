@@ -34,7 +34,7 @@ function via(kind,url){return kind==='f'?fetch(url).then(function(r){if(!r.ok)th
 function it(params){var base='https://itunes.apple.com/search?country=KR&media=music&'+params;
 // 한국 스토어 검색은 결과가 0개로 오는 경우가 있어(2026-12 확인: IU 도 0개) 미국 스토어를 함께 쓴다
 var us=base.replace('country=KR','country=US'),edge=function(u){return u.replace('https://itunes.apple.com/search?','https://xhqhzbbdnntakpjyorlx.supabase.co/functions/v1/plainsearch-itunes?')};
-var tries=[['f',base],['f',us],['f',edge(us)],['j',us],['f',edge(base)]];
+var tries=[['f',us],['f',edge(us)],['j',us]]; // 한국 스토어는 곡이 없어 늘 0개라 빼고 미국 스토어만
 if(good!==null)tries=[tries[good]].concat(tries);var log=[];
 function next(k){if(k>=tries.length){via('f','https://itunes.apple.com/search?country=KR&media=music&entity=song&limit=3&term=IU').then(function(l){via('f','https://itunes.apple.com/search?media=music&entity=song&limit=3&term=IU').then(function(l2){once('itunes_try',log.join(' ')+' IU-KR:'+(l?l.length:'x')+' IU-US:'+(l2?l2.length:'x'))})});return Promise.resolve([])}
 var t=tries[k];return via(t[0],t[1]).then(function(l){log.push(t[0]+k+':'+(l?l.length:'x'));if(l&&l.length){if(good===null){good=k;once('itunes_try',log.join(' '))}return l}return next(k+1)})}

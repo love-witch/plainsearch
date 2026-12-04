@@ -73,8 +73,8 @@ async function fromITunes(query: string): Promise<Song[]> {
     if (!res.ok) throw new Error(`iTunes ${res.status}`);
     return ((await res.json()) as { results?: ITunesItem[] }).results ?? [];
   };
-  let items = await ask("KR");
-  if (!items.length) items = await ask("US");
+  // 애플 한국 스토어(country=KR)에는 곡 목록이 없어 늘 0개 → 미국 스토어만 (2026-12 확인)
+  const items = await ask("US");
   return items
     .filter((i) => i.trackName && i.artistName)
     .map((i) => ({

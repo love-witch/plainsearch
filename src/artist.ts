@@ -90,8 +90,8 @@ async function itunes(query: string) {
     ]);
   };
   // 한국 스토어가 0개를 주면 미국 스토어
-  let [songs, albums] = await ask("KR");
-  if (!songs?.results?.length && !albums?.results?.length) [songs, albums] = await ask("US");
+  // 애플 한국 스토어에는 곡 목록이 없어(늘 0개) 미국 스토어만
+  const [songs, albums] = await ask("US");
   // 미국 스토어는 가수 이름이 영어(정승환 → Jung Seung Hwan)라서, 이름이 안 맞으면 가장 많이 나온 가수로
   const all = [...(songs?.results ?? []), ...(albums?.results ?? [])];
   const byName = all.some((i) => clean(i.artistName ?? "").includes(clean(query)));
