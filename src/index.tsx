@@ -5,7 +5,8 @@ import { koreanizeNames, learnNames } from "./sitenames";
 import { attachWikiCards } from "./wiki";
 import { attachBlogProfiles, getBlogInfo, getProfile } from "./blogprofile";
 import { saveDiag } from "./db";
-import { enrichSongs } from "./songmeta";
+import { verdictFor } from "./bodycheck";
+import { enrichSongs, lastMeta } from "./songmeta";
 import { probeSources } from "./diag";
 import { searchPlaces, type Place } from "./places";
 import { pickSongs, searchMusic, songsFromWeb, type Song } from "./music";
@@ -169,9 +170,14 @@ app.get("/search", async (c) => {
     const all = Object.values(data.sections).flatMap((l) => l ?? []);
     const [side, me, unknownHosts, , places, songs, artist] = await Promise.all([sideP, currentAccount(c), koreanizeNames(c.env, all), Promise.all([attachWikiCards(c.env, all, bg), attachBlogProfiles(c.env, all, bg)]), placesP, musicP, artistP]);
     // 곡: 원곡 먼저 고르고, 발매일·앨범(멜론·벅스 곡 페이지)과 들어 볼 유튜브 영상을 채움 (0.6초까지)
-    const pool = base ? [...Object.values(base.sections).flatMap((l) => l ?? []), ...all] : all;
+    // 음악 묶음은 '전체' 첫 페이지 결과로만 골라서 어느 탭에서 보든 똑같이
+    const pool = base ? Object.values(base.sections).flatMap((l) => l ?? []) : all;
     const picked = artist ? [] : pickSongs(data.query, songs, songsFromWeb(pool), pool.map((r) => `${r.title} ${r.description}`).join(" "));
-    if (picked.length) await enrichSongs(c.env, picked, pool, bg);
+    if (picked.length) {
+      await enrichSongs(c.env, picked, pool, bg);
+      const t = picked[0];
+      c.executionCtx.waitUntil(saveDiag(c.env, [{ source: "music_last", ok: !!(t.date && (t.preview || t.youtube)), detail: `${data.query} · ${active} · ${lastMeta || `${t.title}/${t.artist} 페이지 ${Object.keys(t.pages ?? {}).join(",") || "없음"} 날짜 ${t.date ?? "없음"}`} · 미리듣기 ${t.preview ? "애플" : t.youtube ? "유튜브" : "없음"}` }]).catch(() => {}));
+    }
     if (unknownHosts.length) c.executionCtx.waitUntil(learnNames(c.env, unknownHosts));
     c.executionCtx.waitUntil(probeSources(c.env).catch(() => {}));
     c.header("Cache-Control", "private, max-age=60");
@@ -242,6 +248,20 @@ app.get("/api/music-check", async (c) => {
 });
 
 app.get("/healthz", (c) => c.text("ok"));
+
+/** 화면이 뜬 뒤 아직 확인 못 한 개인경험 글을 마저 확인 — 광고면 숨기고, 블로그 이름·사진을 채움 */
+app.post("/api/verify", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { urls?: unknown };
+  const urls = (Array.isArray(body.urls) ? body.urls : []).filter((u): u is string => typeof u === "string" && /^https?:\/\//.test(u)).slice(0, 15);
+  const out: Record<string, { ad: boolean; reason?: string; name?: string; author?: string; avatar?: string; images?: string[] }> = {};
+  await Promise.all(
+    urls.map(async (u) => {
+      const v = await verdictFor(c.env, u).catch(() => null);
+      if (v) out[u] = { ad: v.ad, reason: v.ad ? v.reason : undefined, name: v.blog?.name, author: v.blog?.author, avatar: v.blog?.avatar, images: v.images?.slice(0, 4) };
+    }),
+  );
+  return c.json(out);
+});
 
 /** 브라우저 쪽 진단 (애플 검색이 되는지) — 결과만 한 줄 기록 */
 app.post("/api/cdiag", async (c) => {

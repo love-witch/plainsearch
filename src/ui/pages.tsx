@@ -480,6 +480,21 @@ function HeroBlock(props: { official?: SearchResult; wiki?: SearchResult; q: str
 }
 
 /** 처음 보는 네이버 블로그: 화면이 뜬 뒤 블로그 이름·주인 이름을 채움 (화면을 기다리게 하지 않음) */
+/** 아직 광고 확인이 안 된 개인경험 글: 화면이 뜬 뒤 확인해서 광고면 숨기고 블로그 이름·사진을 채움 */
+function VerifyScript() {
+  return (
+    <script>{raw(`(function(){var els=[].slice.call(document.querySelectorAll('.item[data-chk]'));if(!els.length)return;
+fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({urls:els.map(function(e){return e.dataset.chk})})}).then(function(r){return r.json()}).catch(function(){return {}}).then(function(m){
+var gone=0;els.forEach(function(e){var v=m&&m[e.dataset.chk];if(!v)return;
+if(v.ad){var ps=e.closest('.sec');e.remove();gone++;if(ps&&!ps.querySelector('.item'))ps.remove();return}
+var s=e.querySelector('.site');if(v.name&&s)s.textContent=v.name;
+var a=e.querySelector('.addr');if(v.author&&a&&a.textContent.indexOf(v.author)<0)a.textContent+=' · '+v.author;
+var f=e.querySelector('.fav');if(v.avatar&&f&&!f.querySelector('img.avatar')){var im=f.querySelector('img');if(im)im.remove();f.insertAdjacentHTML('beforeend','<img class="avatar" src="'+v.avatar.replace(/"/g,'')+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">')}
+var b=e.querySelector('.item-body');if(v.images&&v.images.length&&b&&!b.querySelector('.thumb'))b.insertAdjacentHTML('beforeend','<a class="thumb" href="'+e.dataset.chk.replace(/"/g,'')+'" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img src="'+v.images[0].replace(/"/g,'')+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></a>')});
+if(gone){var h=document.querySelector('.meta a');if(h)h.textContent=h.textContent.replace(/[0-9]+개/,function(x){return (parseInt(x,10)+gone)+'개'})}})})();`)}</script>
+  );
+}
+
 function BlogNameScript() {
   return (
     <script>{raw(`(function(){var seen={};document.querySelectorAll('.item-head[data-bp]').forEach(function(h){var id=h.dataset.bp;(seen[id]=seen[id]||fetch('/bi/'+id).then(function(r){return r.json()}).catch(function(){return {}})).then(function(p){if(!p)return;var s=h.querySelector('.site'),a=h.querySelector('.addr');if(p.name&&s&&/^(네이버 블로그|티스토리|tistory|blog\\.naver\\.com|m\\.blog\\.naver\\.com)$/.test(s.textContent))s.textContent=p.name;if(p.author&&a&&a.textContent.indexOf(p.author)<0)a.textContent=a.textContent+' · '+p.author})})})();`)}</script>
@@ -668,7 +683,7 @@ export function ResultsPage(props: {
           <section class="sec">
             <h2>{SECTION_LABELS[s]}</h2>
             {list(s).map((r) => (
-              <article class="item">
+              <article class="item" data-chk={r.unchecked ? r.url : undefined}>
                 <a class="item-head" href={r.url} rel="noopener noreferrer" tabindex={-1} data-bp={blogKey(r.url) && !(r.blog?.name && r.blog?.author) ? blogKey(r.url)! : undefined}>
                   <span class="fav">
                     <b aria-hidden="true">{(r.blog?.name ?? r.siteName ?? r.hostname.replace(/^www\./, "")).slice(0, 1).toUpperCase()}</b>
@@ -757,6 +772,7 @@ export function ResultsPage(props: {
           </section>
         ) : null}
         <BlogNameScript />
+        <VerifyScript />
         <Pager q={data.query} section={active} page={data.page} more={data.more} />
         {props.side?.popular.length ? (
           <section class="more-q">

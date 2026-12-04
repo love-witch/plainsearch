@@ -167,6 +167,22 @@ async function fetchVerdict(url: string): Promise<Verdict | null> {
   }
 }
 
+/** 한 글의 판정 (기억해 둔 것, 없으면 본문을 열어 확인하고 6개월 기억) */
+export async function verdictFor(env: Env, url: string): Promise<Verdict | null> {
+  const key = `body:v3:${url}`;
+  try {
+    const hit = env.CACHE ? await env.CACHE.get<Verdict>(key, "json") : null;
+    if (hit) return hit;
+  } catch {}
+  const v = await fetchVerdict(url);
+  if (v && env.CACHE) {
+    try {
+      await env.CACHE.put(key, JSON.stringify(v), { expirationTtl: 180 * 24 * 3600 });
+    } catch {}
+  }
+  return v;
+}
+
 /** 개인경험 결과 본문을 확인해 광고 글을 골라낸다 */
 export async function checkBodies(
   env: Env,
@@ -201,7 +217,8 @@ export async function checkBodies(
   for (const r of items) {
     const v = verdicts.get(r.url);
     if (v?.ad) hiddenItems.push({ title: r.title, url: r.url, reason: v.reason });
-    else kept.push(v ? { ...r, ...(v.images?.length ? { images: v.images } : {}), ...(v.blog ? { blog: v.blog } : {}) } : r);
+    // 아직 확인 못 한 개인경험 글은 표시해 두고, 화면이 뜬 뒤 브라우저가 마저 확인 (탭마다 결과가 달라지지 않게)
+    else kept.push(v ? { ...r, ...(v.images?.length ? { images: v.images } : {}), ...(v.blog ? { blog: v.blog } : {}) } : r.section === "experience" ? { ...r, unchecked: true } : r);
   }
   return { kept, hiddenItems };
 }

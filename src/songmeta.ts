@@ -40,7 +40,7 @@ export function parseSongPage(html: string): SongMeta {
 }
 
 async function fetchMeta(env: Env, url: string): Promise<SongMeta> {
-  const key = `songmeta:v1:${url}`;
+  const key = `songmeta:v2:${url}`;
   try {
     const hit = env.CACHE ? await env.CACHE.get<SongMeta>(key, "json") : null;
     if (hit) return hit;
@@ -94,15 +94,28 @@ export function findVideo(song: Song, results: SearchResult[]): string | undefin
   return undefined;
 }
 
+/** 마지막으로 채운 곡 (진단 기록용) */
+export let lastMeta = "";
+
 /** 곡 목록에 발매일·앨범·장르(곡 페이지)와 유튜브 영상(검색 결과)을 채움 */
 export async function enrichSongs(env: Env, songs: Song[], results: SearchResult[], bg?: Background): Promise<void> {
   for (const s of songs) if (!s.preview && !s.youtube) s.youtube = findVideo(s, results);
   await withinBudget(
     songs.slice(0, 4).map(async (s) => {
       if (s.date && s.album) return;
-      const url = s.pages?.벅스 ?? s.pages?.멜론 ?? s.pages?.지니;
-      if (!url) return;
-      const m = await fetchMeta(env, url);
+      // 곡 페이지(PC판)를 멜론 → 지니 → 벅스 순서로, 발매일을 찾을 때까지 (벅스는 2026-12 서버에서 525 오류)
+      const id = (re: RegExp, u?: string) => u?.match(re)?.[1];
+      const urls = [
+        id(/songId=(\d+)/, s.pages?.멜론) && `https://www.melon.com/song/detail.htm?songId=${id(/songId=(\d+)/, s.pages?.멜론)}`,
+        id(/xgnm=(\d+)/, s.pages?.지니) && `https://www.genie.co.kr/detail/songInfo?xgnm=${id(/xgnm=(\d+)/, s.pages?.지니)}`,
+        id(/track\/(\d+)/, s.pages?.벅스) && `https://music.bugs.co.kr/track/${id(/track\/(\d+)/, s.pages?.벅스)}`,
+      ].filter(Boolean) as string[];
+      let m: SongMeta = {};
+      for (const url of urls) {
+        m = await fetchMeta(env, url);
+        if (m.date) break;
+      }
+      lastMeta = `${s.title}/${s.artist} → ${urls.length ? urls.map((u) => new URL(u).hostname).join(",") : "곡 페이지 없음"} · 날짜 ${m.date ?? "없음"} · 앨범 ${m.album ?? "없음"} · 영상 ${s.youtube ?? "없음"}`;
       s.date ??= m.date;
       if (!s.album && m.album) s.album = m.album;
       s.genre ??= m.genre;
