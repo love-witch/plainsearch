@@ -796,7 +796,6 @@ export function ResultsPage(props: {
           </div>
         ) : (
           <div class="card login-box">
-            <p>로그인하면 나만의 차단·고정 사이트를 쓸 수 있어요.</p>
             <a class="login-btn" href={`/login?next=${encodeURIComponent(`/search?q=${data.query}`)}`}>통합 계정으로 로그인</a>
           </div>
         )}
