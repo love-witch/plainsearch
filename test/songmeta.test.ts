@@ -33,3 +33,11 @@ describe("유튜브 검색 화면", () => {
     expect(parseYoutubeResults(html)).toEqual([{ id: "AAAAAAAAAAA", title: "[MV] 정승환 - 이 바보야 & x" }]);
   });
 });
+
+import { parseGenieSearch, parseMelonSearch } from "../src/songmeta";
+describe("멜론·지니 검색 화면", () => {
+  it("곡 번호", () => {
+    expect(parseMelonSearch(`<a href="javascript:melon.link.goSongDetail('33269016');">이 바보야</a><a onclick="goSongDetail('33269016')">`)).toEqual(["33269016"]);
+    expect(parseGenieSearch(`<tr class="list" songid="93141217"><td>`)).toEqual(["93141217"]);
+  });
+});

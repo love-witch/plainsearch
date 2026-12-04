@@ -7,7 +7,7 @@ import { decodeEntities } from "./format";
 import { sameName } from "./romanize";
 import { braveSearch } from "./brave";
 
-export interface SongMeta { date?: string; album?: string; genre?: string; art?: string }
+export interface SongMeta { date?: string; album?: string; genre?: string; art?: string; name?: string }
 
 const clean = (s: string) => s.toLowerCase().replace(/\(.*?\)|\[.*?\]/g, "").replace(/[^0-9a-z가-힣]/g, "");
 
@@ -32,16 +32,58 @@ export function parseSongPage(html: string): SongMeta {
   const album = after(/^앨범\s*(?:명)?\s*$|^앨범\s*:/);
   const genre = after(/^장르\s*/);
   const art = html.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)["']/i)?.[1];
+  const name = decodeEntities(html.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)["']/i)?.[1] ?? "") || undefined;
   return {
     date: d ? `${d[1]}.${d[2].padStart(2, "0")}.${d[3].padStart(2, "0")}.` : undefined,
     album: album && album.length <= 60 && !/^\d/.test(album) ? album : undefined,
     genre: genre && genre.length <= 30 ? genre.split(/[,/]/)[0].trim() : undefined,
     art: art && /^https:/.test(art) ? art : undefined,
+    name,
   };
 }
 
+const BROWSER = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36", "Accept-Language": "ko-KR,ko;q=0.9" };
+
+/** 멜론·지니 검색 화면에서 곡 번호 찾기 (검색 결과에 곡 페이지가 벅스뿐일 때 — 벅스는 서버에서 525 오류) */
+export function parseMelonSearch(html: string): string[] {
+  const ids = [...html.matchAll(/goSongDetail\(\s*'?(\d{4,12})'?\s*\)|data-song-no="(\d{4,12})"/g)].map((m) => m[1] ?? m[2]);
+  return [...new Set(ids)].slice(0, 3);
+}
+export function parseGenieSearch(html: string): string[] {
+  const ids = [...html.matchAll(/songid="(\d{4,12})"|fnViewSongInfo\(\s*'?(\d{4,12})'?\s*\)/g)].map((m) => m[1] ?? m[2]);
+  return [...new Set(ids)].slice(0, 3);
+}
+async function searchIds(url: string, parse: (h: string) => string[]): Promise<string[]> {
+  try {
+    const r = await fetch(url, { headers: BROWSER, signal: AbortSignal.timeout(2500) });
+    return r.ok ? parse(await r.text()) : [];
+  } catch {
+    return [];
+  }
+}
+/** 곡 이름·가수로 멜론(없으면 지니) 곡 페이지 주소 찾기, 30일 기억 */
+async function findSongPages(env: Env, s: Song): Promise<string[]> {
+  const key = `songpage:v1:${clean(s.title)}|${clean(s.artist)}`;
+  try {
+    const hit = env.CACHE ? await env.CACHE.get<string[]>(key, "json") : null;
+    if (hit) return hit;
+  } catch {}
+  const q = encodeURIComponent(`${s.artist} ${s.title}`);
+  const [m, g] = await Promise.all([
+    searchIds(`https://www.melon.com/search/song/index.htm?q=${q}&section=song`, parseMelonSearch),
+    searchIds(`https://www.genie.co.kr/search/searchSong?query=${q}`, parseGenieSearch),
+  ]);
+  const urls = [...m.map((id) => `https://www.melon.com/song/detail.htm?songId=${id}`), ...g.map((id) => `https://www.genie.co.kr/detail/songInfo?xgnm=${id}`)];
+  if (env.CACHE) {
+    try {
+      await env.CACHE.put(key, JSON.stringify(urls), { expirationTtl: urls.length ? 30 * 86400 : 86400 });
+    } catch {}
+  }
+  return urls;
+}
+
 async function fetchMeta(env: Env, url: string): Promise<SongMeta> {
-  const key = `songmeta:v2:${url}`;
+  const key = `songmeta:v3:${url}`;
   try {
     const hit = env.CACHE ? await env.CACHE.get<SongMeta>(key, "json") : null;
     if (hit) return hit;
@@ -172,8 +214,20 @@ export async function enrichSongs(env: Env, songs: Song[], results: SearchResult
       ].filter(Boolean) as string[];
       let m: SongMeta = {};
       for (const url of urls) {
+        if (/bugs\.co\.kr/.test(url)) continue; // 벅스는 서버에서 열리지 않음 (525)
         m = await fetchMeta(env, url);
         if (m.date) break;
+      }
+      // 아는 곡 페이지에서 못 찾으면 멜론·지니에서 곡 이름·가수로 검색해 (제목이 맞는 곡만)
+      if (!m.date) {
+        for (const url of (await findSongPages(env, s)).slice(0, 4)) {
+          const x = await fetchMeta(env, url);
+          if (x.date && (!x.name || clean(x.name).includes(clean(s.title)) || clean(s.title).includes(clean(x.name).slice(0, 4)))) {
+            m = x;
+            urls.push(url);
+            break;
+          }
+        }
       }
       lastMeta = `${s.title}/${s.artist} → ${urls.length ? urls.map((u) => new URL(u).hostname).join(",") : "곡 페이지 없음"} · 날짜 ${m.date ?? "없음"} · 앨범 ${m.album ?? "없음"} · 영상 ${s.youtube ?? "없음"}`;
       s.date ??= m.date;
