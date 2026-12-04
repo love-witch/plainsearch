@@ -5,6 +5,7 @@ import type { Song } from "./music";
 import { withinBudget, type Background } from "./budget";
 import { decodeEntities } from "./format";
 import { sameName } from "./romanize";
+import { braveSearch } from "./brave";
 
 export interface SongMeta { date?: string; album?: string; genre?: string; art?: string }
 
@@ -94,14 +95,73 @@ export function findVideo(song: Song, results: SearchResult[]): string | undefin
   return undefined;
 }
 
+/** 유튜브 검색 화면에서 영상 목록 (무료, 막히면 빈 목록) */
+export function parseYoutubeResults(html: string): { id: string; title: string }[] {
+  const out: { id: string; title: string }[] = [];
+  const re = /"videoRenderer":\{"videoId":"([\w-]{11})"[\s\S]{0,1500}?"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html)) && out.length < 10) {
+    let title = m[2];
+    try {
+      title = JSON.parse(`"${m[2]}"`);
+    } catch {}
+    out.push({ id: m[1], title });
+  }
+  return out;
+}
+
+/** 곡의 유튜브 영상 찾기: ① 유튜브 검색 화면(무료) ② 안 되면 Brave 웹 검색 'site:youtube.com'(요청 1번). 30일 기억 */
+async function findYoutube(env: Env, s: Song): Promise<{ id?: string; via: string }> {
+  const key = `yt:v1:${clean(s.title)}|${clean(s.artist)}`;
+  try {
+    const hit = env.CACHE ? await env.CACHE.get<{ id?: string; via: string }>(key, "json") : null;
+    if (hit) return { ...hit, via: `기억(${hit.via})` };
+  } catch {}
+  const asResults = (l: { id: string; title: string }[]) => l.map((v) => ({ url: `https://www.youtube.com/watch?v=${v.id}`, title: v.title }) as SearchResult);
+  let found: { id?: string; via: string } = { via: "없음" };
+  try {
+    const res = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(`${s.artist} ${s.title}`)}&hl=ko&gl=KR`, {
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36", "Accept-Language": "ko-KR,ko;q=0.9" },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (res.ok) {
+      const id = findVideo(s, asResults(parseYoutubeResults(await res.text())));
+      if (id) found = { id, via: "유튜브" };
+    }
+  } catch {}
+  if (!found.id && env.BRAVE_API_KEY && env.MOCK_SEARCH !== "true") {
+    try {
+      const r = await braveSearch(`${s.artist} ${s.title} site:youtube.com`, env.BRAVE_API_KEY, { count: 10 });
+      const id = findVideo(s, r.results.map((x) => ({ url: x.url, title: x.title }) as SearchResult));
+      found = { id, via: id ? "Brave" : "없음" };
+    } catch {}
+  }
+  if (env.CACHE) {
+    try {
+      await env.CACHE.put(key, JSON.stringify(found), { expirationTtl: found.id ? 30 * 86400 : 86400 });
+    } catch {}
+  }
+  return found;
+}
+
 /** 마지막으로 채운 곡 (진단 기록용) */
 export let lastMeta = "";
+export let ytVia = "";
 
 /** 곡 목록에 발매일·앨범·장르(곡 페이지)와 유튜브 영상(검색 결과)을 채움 */
 export async function enrichSongs(env: Env, songs: Song[], results: SearchResult[], bg?: Background): Promise<void> {
   for (const s of songs) if (!s.preview && !s.youtube) s.youtube = findVideo(s, results);
+  // 맨 위 곡만: 검색 결과에 영상이 없으면 따로 찾음 (Brave 는 유튜브에서 못 찾을 때만 1번, 30일 기억)
+  const top = songs[0];
+  const ytTask =
+    top && !top.preview && !top.youtube
+      ? findYoutube(env, top).then((y) => {
+          if (y.id) top.youtube = y.id;
+          ytVia = y.via;
+        })
+      : Promise.resolve().then(() => (ytVia = top?.youtube ? "검색 결과" : top?.preview ? "애플" : "없음"));
   await withinBudget(
-    songs.slice(0, 4).map(async (s) => {
+    [ytTask, ...songs.slice(0, 4).map(async (s) => {
       if (s.date && s.album) return;
       // 곡 페이지(PC판)를 멜론 → 지니 → 벅스 순서로, 발매일을 찾을 때까지 (벅스는 2026-12 서버에서 525 오류)
       const id = (re: RegExp, u?: string) => u?.match(re)?.[1];
@@ -120,8 +180,8 @@ export async function enrichSongs(env: Env, songs: Song[], results: SearchResult
       if (!s.album && m.album) s.album = m.album;
       s.genre ??= m.genre;
       s.art ??= m.art;
-    }),
-    600,
+    })],
+    900,
     bg,
   );
 }

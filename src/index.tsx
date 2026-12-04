@@ -6,7 +6,7 @@ import { attachWikiCards } from "./wiki";
 import { attachBlogProfiles, getBlogInfo, getProfile } from "./blogprofile";
 import { saveDiag } from "./db";
 import { verdictFor } from "./bodycheck";
-import { enrichSongs, lastMeta } from "./songmeta";
+import { enrichSongs, lastMeta, ytVia } from "./songmeta";
 import { probeSources } from "./diag";
 import { searchPlaces, type Place } from "./places";
 import { pickSongs, searchMusic, songsFromWeb, type Song } from "./music";
@@ -176,7 +176,7 @@ app.get("/search", async (c) => {
     if (picked.length) {
       await enrichSongs(c.env, picked, pool, bg);
       const t = picked[0];
-      c.executionCtx.waitUntil(saveDiag(c.env, [{ source: "music_last", ok: !!(t.date && (t.preview || t.youtube)), detail: `${data.query} · ${active} · ${lastMeta || `${t.title}/${t.artist} 페이지 ${Object.keys(t.pages ?? {}).join(",") || "없음"} 날짜 ${t.date ?? "없음"}`} · 미리듣기 ${t.preview ? "애플" : t.youtube ? "유튜브" : "없음"}` }]).catch(() => {}));
+      c.executionCtx.waitUntil(saveDiag(c.env, [{ source: "music_last", ok: !!(t.date && (t.preview || t.youtube)), detail: `${data.query} · ${active} · ${lastMeta || `${t.title}/${t.artist} 페이지 ${Object.keys(t.pages ?? {}).join(",") || "없음"} 날짜 ${t.date ?? "없음"}`} · 미리듣기 ${t.preview ? "애플" : t.youtube ? `유튜브(${ytVia})` : `없음(${ytVia})`}` }]).catch(() => {}));
     }
     if (unknownHosts.length) c.executionCtx.waitUntil(learnNames(c.env, unknownHosts));
     c.executionCtx.waitUntil(probeSources(c.env).catch(() => {}));

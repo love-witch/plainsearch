@@ -25,3 +25,11 @@ describe("유튜브 영상", () => {
     expect(findVideo({ title: "이 바보야", artist: "소향", album: "" }, res)).toBeUndefined();
   });
 });
+
+import { parseYoutubeResults } from "../src/songmeta";
+describe("유튜브 검색 화면", () => {
+  it("영상 아이디·제목", () => {
+    const html = `var ytInitialData = {"contents":[{"videoRenderer":{"videoId":"AAAAAAAAAAA","thumbnail":{},"title":{"runs":[{"text":"[MV] 정승환 - 이 바보야 \\u0026 x"}]}}}]}`;
+    expect(parseYoutubeResults(html)).toEqual([{ id: "AAAAAAAAAAA", title: "[MV] 정승환 - 이 바보야 & x" }]);
+  });
+});
