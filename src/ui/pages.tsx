@@ -26,7 +26,7 @@ const VOICE_JS = `
     var r=new SR(); r.lang='ko-KR'; r.interimResults=true;
     btn.classList.add('listening');
     r.onresult=function(e){var t='';for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;input.value=t;
-      if(e.results[e.results.length-1].isFinal){btn.classList.remove('listening');input.form.submit()}};
+      if(e.results[e.results.length-1].isFinal){btn.classList.remove('listening');(input.form.requestSubmit?input.form.requestSubmit():input.form.submit())}};
     r.onerror=r.onend=function(){btn.classList.remove('listening')};
     r.start();
   });
@@ -109,7 +109,8 @@ function Top(props: { loggedIn?: boolean }) {
 function SearchBox(props: { q?: string; section?: string; autofocus?: boolean }) {
   return (
     <div class="search">
-      <form action="/search" method="get" role="search">
+      {/* 다른 탭에서 새 검색어를 넣으면 '전체'로 (같은 검색어면 그 탭 그대로) */}
+      <form action="/search" method="get" role="search" data-q={props.q ?? ""} onsubmit="var s=this.querySelector('input[name=s]');if(s&&this.q.value.trim()!==this.dataset.q.trim())s.disabled=true">
         <input
           id="q"
           name="q"
