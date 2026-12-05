@@ -116,6 +116,22 @@ async function english(word: string): Promise<EnEntry | null> {
   return { word: first?.word ?? w, phonetic: first?.phonetic ?? ph?.text, audio: ph?.audio || undefined, ko, meanings };
 }
 
+/** 한국어기초사전 (한영) — 느릴 때가 있어 4초까지, 실패하면 진단 기록 */
+async function krdict(env: Env, q: string): Promise<string | null> {
+  const url = `https://krdict.korean.go.kr/api/search?key=${env.KRDICT_KEY}&num=10&translated=y&trans_lang=1&q=${encodeURIComponent(q)}`;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(4000), headers: { "User-Agent": "Mozilla/5.0 (compatible; PlainSearch/1.0; +https://plainsearch.co.kr)" } });
+      const text = await r.text();
+      if (r.ok && /<channel>/.test(text)) return text;
+      await saveDiag(env, [{ source: "krdict", ok: false, detail: `${q} · HTTP ${r.status} · ${text.slice(0, 300).replace(/\s+/g, " ")}` }]).catch(() => {});
+    } catch (e) {
+      await saveDiag(env, [{ source: "krdict", ok: false, detail: `${q} · ${String(e)}` }]).catch(() => {});
+    }
+  }
+  return null;
+}
+
 /** 표준국어대사전 (응답이 이상하면 진단 기록) */
 async function stdict(env: Env, q: string): Promise<unknown> {
   try {
@@ -140,7 +156,7 @@ async function stdict(env: Env, q: string): Promise<unknown> {
 
 export async function searchDict(env: Env, query: string): Promise<DictResult> {
   const q = query.trim().slice(0, 40);
-  const key = `dict:v2:${q.toLowerCase()}`;
+  const key = `dict:v3:${q.toLowerCase()}`;
   try {
     const hit = env.CACHE ? await env.CACHE.get<DictResult>(key, "json") : null;
     if (hit) return hit;
@@ -154,13 +170,13 @@ export async function searchDict(env: Env, query: string): Promise<DictResult> {
     if (!env.KRDICT_KEY) missingKeys.push("한국어기초사전");
     const [std, kr] = await Promise.all([
       env.STDICT_KEY ? stdict(env, q) : null,
-      env.KRDICT_KEY ? getText(`https://krdict.korean.go.kr/api/search?key=${env.KRDICT_KEY}&num=10&translated=y&trans_lang=1&q=${encodeURIComponent(q)}`) : null,
+      env.KRDICT_KEY ? krdict(env, q) : null,
     ]);
     res = { ko: std ? parseStdict(std) : [], koen: kr ? parseKrdict(kr) : [], en: null, missingKeys };
     await saveDiag(env, [{ source: "dict_last", ok: res.ko.length > 0, detail: `${q} · 국어키 ${env.STDICT_KEY ? "있음" : "없음"} · 한영키 ${env.KRDICT_KEY ? "있음" : "없음"} · 국어 ${res.ko.length}개 · 한영 ${res.koen.length}개 · 응답 ${std ? JSON.stringify(std).slice(0, 300) : "없음"}` }]).catch(() => {});
   }
   const found = res.ko.length || res.koen.length || res.en;
-  if (env.CACHE && !missingKeys.length && (isEnglish(q) || res.ko.length)) {
+  if (env.CACHE && !missingKeys.length && (isEnglish(q) || (res.ko.length && res.koen.length))) {
     try {
       await env.CACHE.put(key, JSON.stringify(res), { expirationTtl: found ? 30 * 86400 : 86400 });
     } catch {}
