@@ -50,6 +50,17 @@ export function parseMelonSearch(html: string): string[] {
   const ids = [...html.matchAll(/goSongDetail\(\s*'?(\d{4,12})'?\s*\)|data-song-no="(\d{4,12})"/g)].map((m) => m[1] ?? m[2]);
   return [...new Set(ids)].slice(0, 3);
 }
+/** 멜론 자동완성 JSON(x({...}))에서 제목·가수가 맞는 곡 번호 */
+export function parseMelonKeyword(text: string, s: { title: string; artist: string }): string[] {
+  try {
+    const j = JSON.parse(text.slice(text.indexOf("(") + 1, text.lastIndexOf(")"))) as { SONGCONTENTS?: { SONGID: string; SONGNAME: string; ARTISTNAME: string }[] };
+    const list = j.SONGCONTENTS ?? [];
+    const ok = list.filter((x) => clean(x.SONGNAME) === clean(s.title) && (clean(x.ARTISTNAME).includes(clean(s.artist)) || clean(s.artist).includes(clean(x.ARTISTNAME))));
+    return (ok.length ? ok : list.filter((x) => clean(x.SONGNAME) === clean(s.title))).map((x) => x.SONGID).slice(0, 2);
+  } catch {
+    return [];
+  }
+}
 export function parseGenieSearch(html: string): string[] {
   const ids = [...html.matchAll(/songid="(\d{4,12})"|fnViewSongInfo\(\s*'?(\d{4,12})'?\s*\)/g)].map((m) => m[1] ?? m[2]);
   return [...new Set(ids)].slice(0, 3);
@@ -64,14 +75,15 @@ async function searchIds(url: string, parse: (h: string) => string[]): Promise<s
 }
 /** 곡 이름·가수로 멜론(없으면 지니) 곡 페이지 주소 찾기, 30일 기억 */
 async function findSongPages(env: Env, s: Song): Promise<string[]> {
-  const key = `songpage:v1:${clean(s.title)}|${clean(s.artist)}`;
+  const key = `songpage:v2:${clean(s.title)}|${clean(s.artist)}`;
   try {
     const hit = env.CACHE ? await env.CACHE.get<string[]>(key, "json") : null;
     if (hit) return hit;
   } catch {}
   const q = encodeURIComponent(`${s.artist} ${s.title}`);
+  // 멜론 검색창 자동완성(JSON)이 곡 번호를 바로 줌 (2026-12-05 확인: '정승환 이 바보야' → 30120986)
   const [m, g] = await Promise.all([
-    searchIds(`https://www.melon.com/search/song/index.htm?q=${q}&section=song`, parseMelonSearch),
+    searchIds(`https://www.melon.com/search/keyword/index.json?jscallback=x&query=${q}`, (h) => parseMelonKeyword(h, s)),
     searchIds(`https://www.genie.co.kr/search/searchSong?query=${q}`, parseGenieSearch),
   ]);
   const urls = [...m.map((id) => `https://www.melon.com/song/detail.htm?songId=${id}`), ...g.map((id) => `https://www.genie.co.kr/detail/songInfo?xgnm=${id}`)];
@@ -84,7 +96,7 @@ async function findSongPages(env: Env, s: Song): Promise<string[]> {
 }
 
 async function fetchMeta(env: Env, url: string): Promise<SongMeta> {
-  const key = `songmeta:v4:${url}`;
+  const key = `songmeta:v5:${url}`;
   try {
     const hit = env.CACHE ? await env.CACHE.get<SongMeta>(key, "json") : null;
     if (hit) return hit;
@@ -222,7 +234,7 @@ export async function enrichSongs(env: Env, songs: Song[], results: SearchResult
       ].filter(Boolean) as string[];
       let m: SongMeta = {};
       for (const url of urls) {
-        if (/bugs\.co\.kr/.test(url)) continue; // 벅스는 서버에서 열리지 않음 (525)
+        if (/bugs\.co\.kr|genie\.co\.kr/.test(url)) continue; // 벅스(525)·지니(서버에는 곡 정보 없는 빈 화면을 줌, 2026-12-05 확인)는 서버에서 못 읽음
         m = await fetchMeta(env, url);
         if (m.date) break;
       }

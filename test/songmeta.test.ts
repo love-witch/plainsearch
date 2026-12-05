@@ -41,3 +41,15 @@ describe("멜론·지니 검색 화면", () => {
     expect(parseGenieSearch(`<tr class="list" songid="93141217"><td>`)).toEqual(["93141217"]);
   });
 });
+
+import { parseMelonKeyword, parseSongPage as psp } from "../src/songmeta";
+describe("멜론 자동완성·곡 페이지 (2026-12-05 실제 모양)", () => {
+  it("곡 번호", () => {
+    const t = `x({"STATUS":"0","SONGCONTENTS":[{"SONGID":"30120986","ARTISTNAME":"정승환","SONGNAME":"이 바보야","ALBUMNAME":"목소리"}]});`;
+    expect(parseMelonKeyword(t, { title: "이 바보야", artist: "정승환" })).toEqual(["30120986"]);
+  });
+  it("발매일", () => {
+    const h = `<meta property="og:title" content="이 바보야 - 정승환"><div class="meta">\n<dl class="list">\n<dt>앨범</dt>\n<dd><a href="javascript:melon.link.goAlbumDetail('10018979');">목소리</a></dd>\n<dt>발매일</dt>\n<dd>2016.11.29</dd>\n<dt>장르</dt>\n<dd>발라드</dd></dl></div>`;
+    expect(psp(h)).toMatchObject({ date: "2016.11.29.", album: "목소리", genre: "발라드", name: "이 바보야 - 정승환" });
+  });
+});
