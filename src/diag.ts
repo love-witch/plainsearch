@@ -28,6 +28,9 @@ export async function probeSources(env: Env): Promise<void> {
       await env.CACHE.put("diag:last", "1", { expirationTtl: 600 });
     } catch {}
   }
+  // 비밀값이 들어 있는지만 (값은 기록하지 않음)
+  const keys = { BRAVE_API_KEY: !!env.BRAVE_API_KEY, KAKAO_REST_KEY: !!env.KAKAO_REST_KEY, MEDIA_SIGNING_KEY: !!env.MEDIA_SIGNING_KEY, STDICT_KEY: !!env.STDICT_KEY, KRDICT_KEY: !!env.KRDICT_KEY };
+  await saveDiag(env, [{ source: "env_keys", ok: Object.values(keys).every(Boolean), detail: Object.entries(keys).map(([k, v]) => `${k} ${v ? "있음" : "없음"}`).join(" · ") }]).catch(() => {});
   const rows = await Promise.all(
     TARGETS.map(async ([source, url]) => {
       const t = Date.now();

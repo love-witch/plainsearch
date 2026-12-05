@@ -1,3 +1,4 @@
+import { saveDiag } from "./db";
 /**
  * 장소(가게·관광지) 검색 — 카카오 로컬 API (키워드로 장소 검색)
  * 웹 검색(Brave)으로는 '서브웨이 에듀타운점' 같은 실제 지점이 잘 안 나와서, 장소는 지도 데이터에서 직접 찾는다.
@@ -53,7 +54,10 @@ export function shortCategory(c: string): string {
 }
 
 export async function searchPlaces(env: Env, query: string, cf: Cf): Promise<Place[]> {
-  if (!env.KAKAO_REST_KEY) return [];
+  if (!env.KAKAO_REST_KEY) {
+    saveDiag(env, [{ source: "kakao_last", ok: false, detail: `${query} · 카카오 키 없음` }]).catch(() => {});
+    return [];
+  }
   const lat = Number(cf?.latitude), lng = Number(cf?.longitude);
   const near = Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
   const key = `place:v1:${query.toLowerCase()}:${near ? `${lat.toFixed(1)},${lng.toFixed(1)}` : "-"}`;
@@ -70,8 +74,12 @@ export async function searchPlaces(env: Env, query: string, cf: Cf): Promise<Pla
     headers: { Authorization: `KakaoAK ${env.KAKAO_REST_KEY}` },
     signal: AbortSignal.timeout(1500),
   });
-  if (!res.ok) throw new Error(`Kakao local ${res.status}`);
+  if (!res.ok) {
+    saveDiag(env, [{ source: "kakao_last", ok: false, detail: `${query} · HTTP ${res.status} · ${(await res.text()).slice(0, 200)}` }]).catch(() => {});
+    throw new Error(`Kakao local ${res.status}`);
+  }
   const docs = ((await res.json()) as { documents?: KakaoDoc[] }).documents ?? [];
+  saveDiag(env, [{ source: "kakao_last", ok: docs.length > 0, detail: `${query} · 받은 곳 ${docs.length}개 · 검색어와 맞는 곳 ${docs.filter((d) => relevant(d.place_name, query)).length}개 · 예: ${docs.slice(0, 3).map((d) => d.place_name).join(", ")}` }]).catch(() => {});
   const places = docs
     .filter((d) => relevant(d.place_name, query))
     .slice(0, 5)
