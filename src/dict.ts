@@ -5,6 +5,7 @@
 // 모두 무료, Brave 사용 없음. 결과는 30일 기억.
 import type { Env } from "./types";
 import { decodeEntities } from "./format";
+import { saveDiag } from "./db";
 
 export interface KoEntry { word: string; no?: string; pos?: string; senses: string[]; link?: string }
 export interface KoEnEntry { word: string; pos?: string; senses: { en: string; dfn?: string; ko?: string }[]; link?: string }
@@ -115,9 +116,31 @@ async function english(word: string): Promise<EnEntry | null> {
   return { word: first?.word ?? w, phonetic: first?.phonetic ?? ph?.text, audio: ph?.audio || undefined, ko, meanings };
 }
 
+/** 표준국어대사전 (응답이 이상하면 진단 기록) */
+async function stdict(env: Env, q: string): Promise<unknown> {
+  try {
+    const r = await fetch(`https://kdict.korean.go.kr/standard/api/search.do?key=${env.STDICT_KEY}&req_type=json&num=10&q=${encodeURIComponent(q)}`, {
+      signal: AbortSignal.timeout(2500),
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; PlainSearch/1.0; +https://plainsearch.co.kr)" },
+    });
+    const text = await r.text();
+    try {
+      const j = JSON.parse(text);
+      if (!(j as { channel?: unknown }).channel) throw new Error("no channel");
+      return j;
+    } catch {
+      await saveDiag(env, [{ source: "stdict", ok: false, detail: `HTTP ${r.status} · ${r.headers.get("content-type")} · ${text.slice(0, 400).replace(/\s+/g, " ")}` }]).catch(() => {});
+      return null;
+    }
+  } catch (e) {
+    await saveDiag(env, [{ source: "stdict", ok: false, detail: String(e) }]).catch(() => {});
+    return null;
+  }
+}
+
 export async function searchDict(env: Env, query: string): Promise<DictResult> {
   const q = query.trim().slice(0, 40);
-  const key = `dict:v1:${q.toLowerCase()}`;
+  const key = `dict:v2:${q.toLowerCase()}`;
   try {
     const hit = env.CACHE ? await env.CACHE.get<DictResult>(key, "json") : null;
     if (hit) return hit;
@@ -130,13 +153,13 @@ export async function searchDict(env: Env, query: string): Promise<DictResult> {
     if (!env.STDICT_KEY) missingKeys.push("표준국어대사전");
     if (!env.KRDICT_KEY) missingKeys.push("한국어기초사전");
     const [std, kr] = await Promise.all([
-      env.STDICT_KEY ? getJson<unknown>(`https://kdict.korean.go.kr/standard/api/search.do?key=${env.STDICT_KEY}&req_type=json&num=10&q=${encodeURIComponent(q)}`) : null,
+      env.STDICT_KEY ? stdict(env, q) : null,
       env.KRDICT_KEY ? getText(`https://krdict.korean.go.kr/api/search?key=${env.KRDICT_KEY}&num=10&translated=y&trans_lang=1&q=${encodeURIComponent(q)}`) : null,
     ]);
     res = { ko: std ? parseStdict(std) : [], koen: kr ? parseKrdict(kr) : [], en: null, missingKeys };
   }
   const found = res.ko.length || res.koen.length || res.en;
-  if (env.CACHE && !missingKeys.length) {
+  if (env.CACHE && !missingKeys.length && (isEnglish(q) || res.ko.length)) {
     try {
       await env.CACHE.put(key, JSON.stringify(res), { expirationTtl: found ? 30 * 86400 : 86400 });
     } catch {}
