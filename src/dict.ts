@@ -157,6 +157,7 @@ export async function searchDict(env: Env, query: string): Promise<DictResult> {
       env.KRDICT_KEY ? getText(`https://krdict.korean.go.kr/api/search?key=${env.KRDICT_KEY}&num=10&translated=y&trans_lang=1&q=${encodeURIComponent(q)}`) : null,
     ]);
     res = { ko: std ? parseStdict(std) : [], koen: kr ? parseKrdict(kr) : [], en: null, missingKeys };
+    await saveDiag(env, [{ source: "dict_last", ok: res.ko.length > 0, detail: `${q} · 국어키 ${env.STDICT_KEY ? "있음" : "없음"} · 한영키 ${env.KRDICT_KEY ? "있음" : "없음"} · 국어 ${res.ko.length}개 · 한영 ${res.koen.length}개 · 응답 ${std ? JSON.stringify(std).slice(0, 300) : "없음"}` }]).catch(() => {});
   }
   const found = res.ko.length || res.koen.length || res.en;
   if (env.CACHE && !missingKeys.length && (isEnglish(q) || res.ko.length)) {
