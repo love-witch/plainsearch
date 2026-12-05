@@ -3,10 +3,14 @@
 // 브라우저는 사람마다 IP 가 달라 막히지 않는다. JSONP(callback) 라서 CORS 설정이 필요 없다.
 export const MUSIC_SCRIPT = `(function(){
 var audio=null,cur=null;
+document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('.yt-close');if(c){var bx=c.closest('.yt-box');document.querySelectorAll('.sg-play.on[data-yt]').forEach(function(x){x.classList.remove('on')});if(bx)bx.remove();return}});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.sg-play');if(!b)return;
 if(b.dataset.yt){if(audio){audio.pause();cur&&cur.classList.remove('on');cur=null}
-var box=b.closest('.mu-player')||b.closest('.song'),old=document.querySelector('.yt-box');if(old)old.remove();
-var f=document.createElement('div');f.className='yt-box';f.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(b.dataset.yt)+'?autoplay=1&playsinline=1" title="유튜브" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+var box=b.closest('.mu-player')||b.closest('.song'),old=document.querySelector('.yt-box');
+document.querySelectorAll('.sg-play.on[data-yt]').forEach(function(x){x.classList.remove('on')});
+if(old){var same=old.dataset.yt===b.dataset.yt;old.remove();if(same)return}
+b.classList.add('on');
+var f=document.createElement('div');f.className='yt-box';f.dataset.yt=b.dataset.yt;f.innerHTML='<button type="button" class="yt-close" aria-label="영상 닫기">닫기 ✕</button><iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(b.dataset.yt)+'?autoplay=1&playsinline=1" title="유튜브" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
 box.insertAdjacentElement('afterend',f);return}
 if(cur===b){audio.pause();b.classList.remove('on');cur=null;return}
 if(audio){audio.pause();cur&&cur.classList.remove('on')}

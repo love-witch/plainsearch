@@ -337,4 +337,9 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .debug .item:last-child{border-bottom:0}
 .debug-title{font-size:15px;color:var(--link)}
 .debug-why{margin:3px 0 0;font-size:13px;color:var(--muted)}
+
+.yt-box{padding-top:0}
+.yt-close{position:absolute;top:8px;right:8px;z-index:2;border:0;border-radius:999px;padding:5px 11px;font-size:12.5px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}
+.mu-fix{display:block;width:max-content;margin:10px 0 0 auto;font-size:12px;color:var(--muted);opacity:.75}
+.mu-fix:hover{opacity:1;text-decoration:underline}
 `;

@@ -286,6 +286,7 @@ function MusicBlock(props: { songs: Song[]; mobile?: boolean }) {
           ) : null}
         </article>
       ))}
+      <a class="mu-fix" href="/contact?about=music">정보 수정 요청</a>
       <PlayerScript />
     </section>
   );
@@ -377,6 +378,7 @@ function ArtistBlock(props: { artist: Artist; mobile?: boolean }) {
         </>
       ) : null}
       </div>
+      <a class="mu-fix" href="/contact?about=music">정보 수정 요청</a>
       <PlayerScript />
     </section>
   );
