@@ -1,4 +1,4 @@
-import { noteBrave } from "./db";
+import { noteBrave, saveDiag } from "./db";
 // 곡의 발매일·앨범·장르를 멜론·벅스·지니 곡 페이지에서, 들어 볼 영상은 검색 결과의 유튜브에서.
 // 애플 한국 스토어 검색이 0개를 주고(2026-12 확인) 미국 스토어에는 한국 곡이 적어서, 애플만 믿지 않는다.
 import type { Env, SearchResult } from "./types";
@@ -84,7 +84,7 @@ async function findSongPages(env: Env, s: Song): Promise<string[]> {
 }
 
 async function fetchMeta(env: Env, url: string): Promise<SongMeta> {
-  const key = `songmeta:v3:${url}`;
+  const key = `songmeta:v4:${url}`;
   try {
     const hit = env.CACHE ? await env.CACHE.get<SongMeta>(key, "json") : null;
     if (hit) return hit;
@@ -95,7 +95,14 @@ async function fetchMeta(env: Env, url: string): Promise<SongMeta> {
       headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36", "Accept-Language": "ko-KR,ko;q=0.9" },
       signal: AbortSignal.timeout(2500),
     });
-    if (res.ok) meta = parseSongPage((await res.text()).slice(0, 400000));
+    const html = res.ok ? (await res.text()).slice(0, 400000) : "";
+    if (res.ok) meta = parseSongPage(html);
+    // 진단: 페이지는 열렸는데 발매일을 못 읽으면 '발매' 근처 글을 기록 (어떻게 생겼는지 보고 고치려고)
+    if (!meta.date) {
+      const at = html.indexOf("발매");
+      const near = (at >= 0 ? html.slice(Math.max(0, at - 300), at + 300) : html.replace(/<script[\s\S]*?<\/script>/gi, "").slice(0, 600)).replace(/\s+/g, " ");
+      saveDiag(env, [{ source: `songpage_${new URL(url).hostname}`, ok: false, detail: `HTTP ${res.status} · ${html.length}B · ${url} · ${near}` }]).catch(() => {});
+    }
   } catch {
     return {};
   }

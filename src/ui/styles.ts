@@ -328,4 +328,13 @@ section.sec+section.sec{border-top:8px solid color-mix(in srgb,var(--line) 45%,t
 .dict-en{font-weight:500}
 .dict-ex{font-size:14px;color:var(--muted)}
 .dict-src{margin:10px 0 0;font-size:12px;color:var(--muted)}
+
+.debug{background:var(--soft,rgba(127,127,127,.06));border-radius:16px;padding:14px 16px;margin:8px 0 16px}
+.debug-head{display:flex;justify-content:space-between;align-items:center}
+.debug-head h2{margin:0;font-size:16px;font-weight:500}
+.debug-head a{font-size:13.5px;color:var(--muted)}
+.debug .item{padding:10px 0;border-bottom:1px solid var(--line)}
+.debug .item:last-child{border-bottom:0}
+.debug-title{font-size:15px;color:var(--link)}
+.debug-why{margin:3px 0 0;font-size:13px;color:var(--muted)}
 `;

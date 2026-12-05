@@ -135,21 +135,30 @@ export async function pruneLogs(env: Env): Promise<number> {
 }
 
 /** 최근 24시간 인기 검색어 (5분 캐시) */
-export async function popularQueries(env: Env): Promise<string[]> {
-  const key = "popular:v1";
+/**
+ * 인기 검색어 — 기억해 둔 목록을 바로 돌려주고(기다리지 않음), 5분이 지났으면 뒤에서 새로 계산.
+ * 예전엔 5분마다 기억이 사라져 그때 데이터베이스를 기다리다 0.5초를 넘기면 빈 목록이 나갔음 (새로 고침해야 보이던 원인).
+ */
+export async function popularQueries(env: Env, bg?: (p: Promise<unknown>) => void): Promise<string[]> {
+  const key = "popular:v2";
+  const refresh = async () => {
+    const rows = await withDb(env, (sql) => sql<{ query: string }[]>`select query from plainsearch.popular_queries(24, 10)`);
+    if (!rows) return null;
+    const list = rows.map((r) => r.query);
+    try {
+      if (env.CACHE) await env.CACHE.put(key, JSON.stringify({ at: Date.now(), list }), { expirationTtl: 7 * 86400 });
+    } catch {}
+    return list;
+  };
+  let hit: { at: number; list: string[] } | null = null;
   try {
-    if (env.CACHE) {
-      const hit = await env.CACHE.get<string[]>(key, "json");
-      if (hit) return hit;
-    }
+    hit = env.CACHE ? await env.CACHE.get<{ at: number; list: string[] }>(key, "json") : null;
   } catch {}
-  const rows = await withDb(env, (sql) => sql<{ query: string }[]>`select query from plainsearch.popular_queries(24, 10)`);
-  if (!rows) return [];
-  const list = rows.map((r) => r.query);
-  try {
-    if (env.CACHE) await env.CACHE.put(key, JSON.stringify(list), { expirationTtl: 300 });
-  } catch {}
-  return list;
+  if (hit) {
+    if (Date.now() - hit.at > 5 * 60 * 1000 && bg) bg(refresh().catch(() => null));
+    return hit.list;
+  }
+  return (await refresh()) ?? [];
 }
 
 /** 바깥 서비스 점검 결과 저장 (diag.ts) */

@@ -667,6 +667,25 @@ export function ResultsPage(props: {
           결과 {total}개 · <a href={`/search?q=${q}&debug=1`}>광고 등 {data.hidden}개 걸러 냄 ›</a>
         </p>
         )}
+        {props.debug ? (
+          <section class="sec debug">
+            <div class="debug-head">
+              <h2>걸러 낸 결과 {data.hiddenItems.length}개</h2>
+              <a href={`/search?q=${q}`}>닫기 ✕</a>
+            </div>
+            {data.hiddenItems.length ? (
+              data.hiddenItems.map((h) => (
+                <article class="item">
+                  <a href={h.url} rel="noopener noreferrer" class="debug-title">{h.title}</a>
+                  <p class="debug-why">{h.reason}</p>
+                </article>
+              ))
+            ) : (
+              <p class="empty">이 검색에서는 걸러 낸 결과가 없어요.</p>
+            )}
+          </section>
+        ) : null}
+
         {props.artist ? <ArtistBlock artist={props.artist} mobile={props.mobile} /> : null}
         {hero.official || hero.wiki ? <HeroBlock official={hero.official} wiki={hero.wiki} q={data.query} /> : null}
         {props.songs?.length ? <MusicBlock songs={props.songs} mobile={props.mobile} /> : null}
@@ -761,17 +780,6 @@ export function ResultsPage(props: {
             ))}
           </section>
         ))}
-        {props.debug ? (
-          <section class="sec debug">
-            <h2>걸러 낸 결과 ({data.hiddenItems.length}) · Brave 원본 {data.rawCount}개</h2>
-            {data.hiddenItems.map((h) => (
-              <article class="item">
-                <a href={h.url} rel="noopener noreferrer"><h3>{h.title}</h3></a>
-                <p>{h.reason} · {h.url}</p>
-              </article>
-            ))}
-          </section>
-        ) : null}
         <BlogNameScript />
         <VerifyScript />
         <Pager q={data.query} section={active} page={data.page} more={data.more} />

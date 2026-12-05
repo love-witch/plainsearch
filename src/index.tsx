@@ -90,7 +90,7 @@ app.get("/search", async (c) => {
   if (s === "image" || s === "dict") {
     const [me, popular, images, dict] = await Promise.all([
       currentAccount(c),
-      popularQueries(c.env).catch(() => [] as string[]),
+      popularQueries(c.env, (p) => c.executionCtx.waitUntil(p)).catch(() => [] as string[]),
       s === "image" ? searchImages(c.env, q, (p) => c.executionCtx.waitUntil(p)).catch((e) => (console.error("images", e), { items: [], hidden: 0 })) : undefined,
       s === "dict" ? searchDict(c.env, q).catch((e) => (console.error("dict", e), undefined)) : undefined,
     ]);
@@ -107,7 +107,7 @@ app.get("/search", async (c) => {
     return Promise.race([p, new Promise<T>((r) => setTimeout(() => r(fallback), 500))]);
   };
   const sideP = Promise.all([
-    quick(popularQueries(c.env), [] as string[]),
+    quick(popularQueries(c.env, (p) => c.executionCtx.waitUntil(p)), [] as string[]),
     quick(getWeather(c.req.raw.cf as { latitude?: string; longitude?: string; city?: string } | undefined, c.env.CACHE), null),
   ]).then(([popular, weather]) => ({ popular, weather }));
   // 장소(가게·관광지)는 지도 데이터에서 따로 찾아 맨 위에 (0.8초까지만 기다림)
