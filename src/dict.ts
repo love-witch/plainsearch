@@ -1,5 +1,5 @@
 // 어학사전 탭
-//  - 국어: 국립국어원 표준국어대사전 (키 STDICT_KEY)
+//  - 국어: 국립국어원 표준국어대사전 (키 STDICT_KEY, 2026-12 주소가 kdict.korean.go.kr/standard 로 바뀜)
 //  - 한영: 국립국어원 한국어기초사전 영어 번역 (키 KRDICT_KEY)
 //  - 영어 단어: 영영 dictionaryapi.dev (키 없음) + 영한 뜻 한국어 위키낱말사전 (키 없음)
 // 모두 무료, Brave 사용 없음. 결과는 30일 기억.
@@ -130,7 +130,7 @@ export async function searchDict(env: Env, query: string): Promise<DictResult> {
     if (!env.STDICT_KEY) missingKeys.push("표준국어대사전");
     if (!env.KRDICT_KEY) missingKeys.push("한국어기초사전");
     const [std, kr] = await Promise.all([
-      env.STDICT_KEY ? getJson<unknown>(`https://stdict.korean.go.kr/api/search.do?key=${env.STDICT_KEY}&req_type=json&num=10&q=${encodeURIComponent(q)}`) : null,
+      env.STDICT_KEY ? getJson<unknown>(`https://kdict.korean.go.kr/standard/api/search.do?key=${env.STDICT_KEY}&req_type=json&num=10&q=${encodeURIComponent(q)}`) : null,
       env.KRDICT_KEY ? getText(`https://krdict.korean.go.kr/api/search?key=${env.KRDICT_KEY}&num=10&translated=y&trans_lang=1&q=${encodeURIComponent(q)}`) : null,
     ]);
     res = { ko: std ? parseStdict(std) : [], koen: kr ? parseKrdict(kr) : [], en: null, missingKeys };
