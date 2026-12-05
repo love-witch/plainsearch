@@ -1,3 +1,4 @@
+import { noteBrave } from "./db";
 // 곡의 발매일·앨범·장르를 멜론·벅스·지니 곡 페이지에서, 들어 볼 영상은 검색 결과의 유튜브에서.
 // 애플 한국 스토어 검색이 0개를 주고(2026-12 확인) 미국 스토어에는 한국 곡이 적어서, 애플만 믿지 않는다.
 import type { Env, SearchResult } from "./types";
@@ -153,7 +154,7 @@ export function parseYoutubeResults(html: string): { id: string; title: string }
 }
 
 /** 곡의 유튜브 영상 찾기: ① 유튜브 검색 화면(무료) ② 안 되면 Brave 웹 검색 'site:youtube.com'(요청 1번). 30일 기억 */
-async function findYoutube(env: Env, s: Song): Promise<{ id?: string; via: string }> {
+async function findYoutube(env: Env, s: Song, bg?: Background): Promise<{ id?: string; via: string }> {
   const key = `yt:v1:${clean(s.title)}|${clean(s.artist)}`;
   try {
     const hit = env.CACHE ? await env.CACHE.get<{ id?: string; via: string }>(key, "json") : null;
@@ -173,7 +174,7 @@ async function findYoutube(env: Env, s: Song): Promise<{ id?: string; via: strin
   } catch {}
   if (!found.id && env.BRAVE_API_KEY && env.MOCK_SEARCH !== "true") {
     try {
-      const r = await braveSearch(`${s.artist} ${s.title} site:youtube.com`, env.BRAVE_API_KEY, { count: 10 });
+      const r = await braveSearch(`${s.artist} ${s.title} site:youtube.com`, env.BRAVE_API_KEY, { count: 10, onResponse: (res) => bg?.(noteBrave(env, "youtube", res).catch(() => {})) });
       const id = findVideo(s, r.results.map((x) => ({ url: x.url, title: x.title }) as SearchResult));
       found = { id, via: id ? "Brave" : "없음" };
     } catch {}
@@ -197,7 +198,7 @@ export async function enrichSongs(env: Env, songs: Song[], results: SearchResult
   const top = songs[0];
   const ytTask =
     top && !top.preview && !top.youtube
-      ? findYoutube(env, top).then((y) => {
+      ? findYoutube(env, top, bg).then((y) => {
           if (y.id) top.youtube = y.id;
           ytVia = y.via;
         })

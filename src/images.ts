@@ -1,3 +1,4 @@
+import { noteBrave } from "./db";
 // 이미지 탭 — Brave 이미지 검색 (이미지 탭을 열 때만 요청 1번, 하루 기억)
 import type { Env } from "./types";
 import { hostnameOf, isBlocked, shopScore } from "./filter";
@@ -13,7 +14,7 @@ interface BraveImage {
   properties?: { url?: string; width?: number; height?: number };
 }
 
-export async function searchImages(env: Env, query: string): Promise<{ items: ImageItem[]; hidden: number }> {
+export async function searchImages(env: Env, query: string, bg?: (p: Promise<unknown>) => void): Promise<{ items: ImageItem[]; hidden: number }> {
   const q = query.trim();
   const key = `img:v1:${q.toLowerCase()}`;
   try {
@@ -26,6 +27,7 @@ export async function searchImages(env: Env, query: string): Promise<{ items: Im
     headers: { Accept: "application/json", "X-Subscription-Token": env.BRAVE_API_KEY },
     signal: AbortSignal.timeout(3500),
   });
+  bg?.(noteBrave(env, "images", res).catch(() => {}));
   if (!res.ok) throw new Error(`Brave images ${res.status}`);
   const list = ((await res.json()) as { results?: BraveImage[] }).results ?? [];
   let hidden = 0;

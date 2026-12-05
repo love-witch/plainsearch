@@ -91,7 +91,7 @@ app.get("/search", async (c) => {
     const [me, popular, images, dict] = await Promise.all([
       currentAccount(c),
       popularQueries(c.env).catch(() => [] as string[]),
-      s === "image" ? searchImages(c.env, q).catch((e) => (console.error("images", e), { items: [], hidden: 0 })) : undefined,
+      s === "image" ? searchImages(c.env, q, (p) => c.executionCtx.waitUntil(p)).catch((e) => (console.error("images", e), { items: [], hidden: 0 })) : undefined,
       s === "dict" ? searchDict(c.env, q).catch((e) => (console.error("dict", e), undefined)) : undefined,
     ]);
     const empty = { query: q, sections: {}, hidden: images?.hidden ?? 0, hiddenItems: [], rawCount: 0, cached: true, page: 1, more: false };

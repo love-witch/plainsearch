@@ -160,3 +160,25 @@ export async function saveDiag(env: Env, rows: { source: string; ok: boolean; de
                 on conflict (source) do update set ok = excluded.ok, detail = excluded.detail, updated_at = now()`;
   });
 }
+
+/** Brave 요청 1번 기록 (한국 날짜 기준, 2027-01-01 부터) — kind: web·images·youtube */
+export async function noteBrave(env: Env, kind: "web" | "images" | "youtube", res: Response): Promise<void> {
+  const now = new Date(Date.now() + 9 * 3600 * 1000); // 한국 시간
+  const day = now.toISOString().slice(0, 10);
+  if (day < "2027-01-01") return;
+  // 'X-RateLimit-Remaining: 1, 14999' 처럼 (초당, 이번 달) 순서
+  const last = (h: string | null) => {
+    const n = Number((h ?? "").split(",").pop()?.trim());
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  const remaining = last(res.headers.get("x-ratelimit-remaining"));
+  const limit = last(res.headers.get("x-ratelimit-limit"));
+  await withDb(env, async (sql) => {
+    await sql`insert into plainsearch.brave_usage (day, calls, web, images, youtube, remaining, monthly_limit)
+              values (${day}, 1, ${kind === "web" ? 1 : 0}, ${kind === "images" ? 1 : 0}, ${kind === "youtube" ? 1 : 0}, ${remaining}, ${limit})
+              on conflict (day) do update set calls = brave_usage.calls + 1,
+                web = brave_usage.web + excluded.web, images = brave_usage.images + excluded.images, youtube = brave_usage.youtube + excluded.youtube,
+                remaining = coalesce(excluded.remaining, brave_usage.remaining), monthly_limit = coalesce(excluded.monthly_limit, brave_usage.monthly_limit),
+                updated_at = now()`;
+  });
+}

@@ -52,6 +52,8 @@ export interface BraveOptions {
   lang?: string; // ko
   count?: number; // 최대 20
   offset?: number;
+  /** 응답을 받으면 (사용량 기록용) */
+  onResponse?: (res: Response) => void;
 }
 
 export async function braveSearch(
@@ -78,6 +80,9 @@ export async function braveSearch(
     },
     signal: AbortSignal.timeout(3500),
   });
+  try {
+    opts.onResponse?.(res);
+  } catch {}
   if (!res.ok) {
     throw new Error(`Brave API ${res.status}: ${(await res.text()).slice(0, 200)}`);
   }
